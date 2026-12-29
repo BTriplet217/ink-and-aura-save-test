@@ -558,7 +558,7 @@ const CITIZENS = {
   way: { bright:'{name}: You\'ve got a good feel about you. Mind the road up to {city}.', plain:'{name}: Feelings blow in from all over, out here. Never sure what you\'ll meet on the road.', dark:'{name}: Keep your hands where I can see them, traveller.' }
 };
 const CITIZEN_SPOTS = { city:[[19,16],[16,20]], way:[[10,9]] };
-const CITIZEN_NAMES = ['Abra','Boaz','Cressy','Dunny','Eppie','Faro','Ginny','Rilla','Ivy','Joby','Kezzy','Lenny','Sukey','Noll','Orvy','Patch'];
+const CITIZEN_NAMES = ['Abra','Boaz','Cressy','Dunny','Eppie','Faro','Ginny','Rilla','Ivy','Joby','Kezzy','Lenny','Sukey','Noll','Orvy','Patch','Wilkin','Perrin','Merrit','Sylvie','Corwin','Dorrit','Idony','Lowen','Piran','Betony','Colby','Hattie','Nessa','Lyddie'];
 
 // ---------------------------------------------------------------- jobs -------
 // bright jobs need Warm+, dark jobs need Shadowed−, plain jobs are open to anyone.
@@ -7322,9 +7322,9 @@ const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '
 function citizenEnts(map) {
   const M = MAPS[map], out = [];
   if (M.kind === 'hub') for (const c of CITIZENS.vellum) out.push({ id:c.id, x:c.x, y:c.y, dir:'down', look:c.look, name:c.name, moral:c.moral, temper:c.temper, ownVoice:1, talk:() => say(vline(c, tenderCitizen(c))) });   // 9 Dec (Blaine): one mood per conversation; their own line already fits what you carry, so no stock reaction or gift first
-  if (M.kind === 'city') CITIZEN_SPOTS.city.forEach(([x, y], i) => { const c = CITIZENS.city[M.vibe][i], nmx = CITIZEN_NAMES[(wIdx(M.vibe) * 2 + i) % 16];
+  if (M.kind === 'city') CITIZEN_SPOTS.city.forEach(([x, y], i) => { const c = CITIZENS.city[M.vibe][i], nmx = CITIZEN_NAMES[wIdx(M.vibe) * 2 + i];
     out.push({ id:'cit' + i, x, y, dir: i ? 'up' : 'down', look:townLook(M.vibe, i ? 'local' : 'keeper'), ownVoice:1, talk:() => say(vline(c, tenderCitizen(null, i, M)).replace(/^[^:]+:/, nmx + ':')) }); });
-  if (M.kind === 'way') { const [x, y] = CITIZEN_SPOTS.way[0], name = CITIZEN_NAMES[(wIdx(M.vibe) + 9) % 16];
+  if (M.kind === 'way') { const [x, y] = CITIZEN_SPOTS.way[0], name = CITIZEN_NAMES[20 + wIdx(M.vibe)];
     out.push({ id:'cit0', x, y, dir:'down', look:townLook(M.vibe, 'local'), ownVoice:1, talk:() => say(fill(vline(CITIZENS.way, TENDER.way), { name, city:TOWNS[M.vibe].name })) }); }
   return out;
 }
@@ -9484,7 +9484,7 @@ async function evSadMaren() { const s = evS('SADNESS'); if (s.sc >= 1) return;
 async function evSadMourners() { const s = evS('SADNESS'); if (s.sc >= 2) return; if (s.sc < 1) return say('Choir mourner: (Watching Maren\'s grief, jar held out, not even looking at you.)');
   await say('Choir mourner: You\'re interrupting a service.');
   if (!await evFight('Choir mourners', [[spAt('SADNESS', 1, 0), evLv('SADNESS', -2)], [spAt('SADNESS', 1, 1), evLv('SADNESS', -2)], [spAt('SADNESS', 2, 0), evLv('SADNESS', -1)]])) return;
-  await say('(They run past you and down the stair.)'); await evExit('SADNESS', ['m1', 'm2'], 2, 5, 1600); s.sc = 2; evRedraw();
+  await say('(The mourners run past you and down the stair.)'); await evExit('SADNESS', ['m1', 'm2'], 2, 5, 1600); s.sc = 2; evRedraw();
   await say('Brother Osmund: (Calling from above, hoarse.) Is someone there? Up here! Please!'); }
 async function evSadAldous() { const s = evS('SADNESS'); if (s.sc < 2) return; if (s.sc >= 3) return say(s.dark ? '(Brother Osmund, tied to his post. He doesn\'t look at you.)' : 'Brother Osmund: Go on. I\'ll be ringing all night.');
   await say('Brother Osmund: (Tied to the post, straining at the rope.) They let me ring nothing. Every death in a month, and I couldn\'t ring for one of them. And that crate. That\'s everybody\'s crying. Every funeral.');
@@ -9543,7 +9543,7 @@ async function evFearGrieve() { const s = evS('FEAR'); if (s.sc < 2) return say(
 async function evFearOpen(i) { const s = evS('FEAR'); s.op = s.op || {}; if (s.op[i]) return;
   const [x] = FEAR_CAGE[i]; await evGoTo('cage' + i, [x < 8 ? 1 : -1, 0]); await evWork(1200, 'kneel'); s.op[i] = 1; evRedrawOne('cage' + i, 'kid' + i);
   if (i === 2) { await evWalk('FEAR', [['delphine', 10, 5, 'up']], 1300); await say('Delphine Crane: Ossie. Ossie, it\'s me. (She lifts him out of the leaves and holds on.)'); }
-  else await say(['(The latch lifts. The child comes out slowly, and reaches for the next cage.)', '(She stops counting.)', '', '(He climbs out and goes straight to the fire, and stands with his back to it.)', '(The two small hands let go of the bars.)', '(You lift the sleeping child out. They don\'t wake.)'][i]);
+  else await say(['(The latch lifts. The child comes out slowly, and reaches for the next cage.)', '(She stops counting.)', '', '(He climbs out and goes straight to the fire, and stands with his back to it.)', '(The two small hands let go of the bars.)', '(You lift the sleeping child out, and the child doesn\'t wake.)'][i]);
   if (FEAR_CAGE.every((_, k) => s.op[k])) await evFearHome(); }
 async function evFearHome() { const s = evS('FEAR'); s.st = 9;
   await say('(The children come together slowly, holding on to each other.)');
@@ -13299,7 +13299,7 @@ NERVOUSNESS|"You'll be fine. Take your time."|(They over-prepare you for everyth
 ALARM|"Is it real? Let me check."|(They leap into action.)|(They flee.)|"Calm down this instant."|(They use the chaos.)|(They sound the alarm.)
 PANIC|"I'm here. I'm calm. Breathe with me."|"Do this! No, this! Quickly!"|(They run.)|"Stop panicking!"|(They loot in the confusion.)|(They stampede.)
 SUSPICION|"Let's check the facts together."|"I'll prove you wrong."|(They keep their distance.)|(They get suspicious of you right back.)|(They feed your suspicion.)|(They grow suspicious too.)
-PARANOIA|(They stay calm, and neither argue nor agree.)|"That's not logical. Look: one, two, three."|(They avoid you.)|"I'm reporting you to the watch."|"You're right. They're watching. I can tell you who."|(They turn paranoid.)
+PARANOIA|(They stay calm, without arguing or agreeing.)|"That's not logical. Look: one, two, three."|(They avoid you.)|"I'm reporting you to the watch."|"You're right. They're watching. I can tell you who."|(They turn paranoid.)
 HYSTERIA|(They stay calm and fetch help.)|(They shout at you to snap out of it.)|(They flee.)|(They try to restrain you.)|(They exploit the scene.)|(It spreads.)
 APPREHENSION|"I'll walk with you."|"Here's how to get ready for it."|(They hang back with you.)|"Don't be a coward."|"Oh, it's dangerous. Very dangerous. You'll want an escort."|(They hesitate too.)
 DREAD|"That sounds awful. I believe you."|"Let's think about something else!"|(They avoid you.)|"It's nothing."|(They use it as leverage.)|(They feel the dread.)
@@ -14742,7 +14742,11 @@ const VERB_MAP = { are:'is', were:'was', have:'has', do:'does', 'don\'t':'doesn\
 function conj(w) { if (VERB_MAP[w]) return VERB_MAP[w]; if (VERB_KEEP.has(w) || /ly$/.test(w) || /ed$/.test(w)) return null;
   if (/(s|sh|ch|x|z|o)$/.test(w)) return w + 'es'; if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies'; return w + 's'; }
 // "(They flinch away.)" → "(The stranger flinches away.)" / "(Nell flinches away.)"
-function deThey(text, subj) { let n = 0;
+const VERB_2ND = 'stay|keep|hold|seem|decide|hurry|slow|wait|smile|push|bolt|turn|spit|change|drift|find|slink|walk|stare|stalk|storm|slam|step|warm|wave|move|start|tell|nudge|file|work|laugh|avoid|help|fetch|check|pretend|slip|go|guard|take|look|run|nod|pull|press|grin|shake|sit|stand|give|come|leave|watch|lean|point|sigh|shrug|stop|try|back|cross|clap|cry|frown|glare|wink|whisper|mutter|shout|hand|pick|put|wipe|fold|close|open|drop|reach|follow|scuttle|touch|sprint|flee|chat|withdraw|listen|do|hide|play|vanish|disappear|don\'t';
+function agree2nd(t, subj) { const a = t.indexOf(subj); if (a < 0) return t; const r = t.slice(a), m = /[.!?)]| they /.exec(r), e = m ? m.index : r.length;
+  return t.slice(0, a) + r.slice(0, e).replace(new RegExp('(, and |, but | and | but |, )((?:then |nearly |quietly |slowly |just )?)(' + VERB_2ND + ')(?=[ ,]|$)', 'g'), (x, p, q, w) => p === ', ' && !/^(spit|look|decide)$/.test(w) ? x : p + q + (conj(w) || w)) + r.slice(e); }
+function deThey(text, subj) { let n = 0; const out = deThey1(text, subj); return out !== text && out.includes(subj) ? agree2nd(out, subj) : out; }
+function deThey1(text, subj) { let n = 0;
   return text.replace(/(^|\(|\. )They('re|'ve|'ll|'d)?( (\w+'?\w*))?( (\w+'?\w*))?/g, (all, pre, cl, s1, w1, s2, w2) => { if (n++) return all;   // only the first: after that, "they" reads fine
     if (cl) return `${pre}${subj} ${VERB_MAP['They' + cl]}${s1 || ''}${s2 || ''}`;
     if (!w1) return all.replace('They', subj);
@@ -14763,12 +14767,12 @@ function personalTag(e, line) { let v; try { v = voiceOf(e); } catch (er) { retu
       : [` ${cap(v.kin)} would say the same.`, ` I'll be telling ${v.kin} about you.`, ` I was on my way to ${v.place}, as it happens.`, ` ${v.petN}, my ${v.petA}, would have had something to say about it.`]);
   return { stage, tag:T[k % T.length] }; }
 function uniqueLine(body) {
-  if (!TALKING || TALKING.manifComp || !S || /^\(?(You |Everything|Something warm)/.test(body) || body.length < 8) return body;
+  if (!TALKING || TALKING.manifComp || !S || !isPerson(TALKING) || /^evsc_/.test(S.map) || /^\(?(You |Everything|Something warm)/.test(body) || body.length < 8) return body;
   const said = (S.saidBy = S.saidBy || {}), who = S.map + ':' + TALKING.id, h = hashS(body.replace(/\{[a-z]+\}/g, '')).toString(36);
   if (!said[h] || said[h] === who) { said[h] = who; return body; }
   const p = personalTag(TALKING, body); if (!p) return body;
   let out;
-  if (p.stage) out = body + ' ' + p.tag;
+  if (p.stage) out = /^\(.*\)\s*$/.test(p.tag) && /\)\s*$/.test(body) ? body.replace(/\)\s*$/, ' ') + p.tag.slice(1) : body + ' ' + p.tag;
   else if (/"\s*$/.test(body)) out = body.replace(/"\s*$/, p.tag + '"');
   else out = body.replace(/\s*$/, '') + p.tag;
   said[hashS(out).toString(36)] = who; return out; }
@@ -23144,8 +23148,7 @@ function capeCollide(g) {
   pa.needsUpdate = true; geo.computeVertexNormals(); u._capeBent = any; }
 
 // =============================================================================
-//  THE SHARYN LIGHTHOUSE, built up (5 Dec, graphics pass 4). Blaine's mum inspired it and it carries her name, so
-//  only its looks change here: its name, its sign, its story, the door you walk in by, the spiral stair and the
+//  THE SHARYN LIGHTHOUSE, built up (5 Dec, graphics pass 4). Only its looks change here: its name, its sign, its story, the door you walk in by, the spiral stair and the
 //  gallery where the view circles the city all stay exactly as they were (same sizes, same places, same code).
 //  What is added: whitewashed stone courses with the odd patch where the whitewash has worn thin, salt and weed on the
 //  side that faces the sea, rust streaks under the gallery and the windows; an iron gallery railing on brackets; a
