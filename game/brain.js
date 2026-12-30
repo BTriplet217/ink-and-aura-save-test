@@ -9641,10 +9641,10 @@ async function evDisMob() { const s = evS('DISGUST'); if (s.st >= 9) return evDi
   if (c0 === 1) {
     await evGo(2, 10, 'right');
     await evHoldUp(EV_HELD.purse(), 'Gorse: (He presses a coin purse into your hand on his way past, without looking at you.) Good. Sensible.');
-    await evWalk('DISGUST', [['mob0', 10, 4, 'up'], ['mob1', 12, 4, 'up'], ['mob2', 13, 5, 'up'], ['gorse', 11, 5, 'up']], 1800);
+    await brCut(() => brShot(11, 1.5, 3.4, 10, 8.5, 0, .36, 1)); await evWalk('DISGUST', [['mob0', 10, 4, 'up'], ['mob1', 12, 4, 'up'], ['mob2', 13, 5, 'up'], ['gorse', 11, 5, 'up']], 1800);
     await say('(The torches go in through the windows. The house burns. Wynn gets out. Grandpa Ferrow doesn\'t come out.)');
     evMist(11, 2, '#8a7a6a', 20, 4, 4200); await fadeTo(.85, 2200);
-    s.st = 9; s.dark = 1; s.grandpaDead = 1; evSin(4); evRedraw(); await fadeTo(0, 1800); await say('(Later, Wynn sits on what\'s left of the doorstep with his scarf in her lap. She doesn\'t look up.)'); await evDark('DISGUST', 700);
+    s.st = 9; s.dark = 1; s.grandpaDead = 1; evSin(4); evRedraw(); await fadeTo(0, 1800); await say('(Later, Wynn sits on what\'s left of the doorstep with his scarf in her lap. She doesn\'t look up.)'); await evDark('DISGUST', 700); await brCut(() => brOver());
     await evOut('DISGUST');
   } else {
     await evGoTo('jars', [1, 0]); await evWork(900, 'kneel');
@@ -9677,8 +9677,8 @@ defScene('ANGER', { name:'The Garrison', sub:'Emberwick', start:[8, 15], V:scene
     s.sc < 1 && { key:'g1', look:pLook('#7a2a1e', '#2a1a12', SKINS[2], ['helmet']), x:7, y:12, dir:'down', name:'Garrison guard', near:() => evAngGuards(), nearR:2.4, talk:() => evAngGuards() },
     s.sc < 1 && { key:'g2', look:pLook('#7a2a1e', '#2a1a12', SKINS[3], ['helmet']), x:9, y:12, dir:'down', name:'Garrison guard', near:() => evAngGuards(), nearR:2.4, talk:() => evAngGuards() },
     // the forge yard: soldiers on one side, strikers on the other
-    ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 ? null : { key:'sol' + i, model:soldierModel(pLook('#7a2a1e', '#2a1a12', SKINS[i % 6], ['helmet']), !!s.lowered), x, y:1, dir:'down', name:'Soldier', talk:() => say(s.st >= 9 ? 'Soldier: (Looking at his own hands.) I knew those men. I went to school with half of them.' : 'Soldier: (Red-eyed, shaking with rage at nothing.) Back in line!') }),
-    ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 ? (i === 2 && { key:'names', model:() => { const g = new THREE.Group(); g.add(place(inkBox(2.2, 1.1, .08, PM('#3a3836')), 0, 1.05, 0)); for (let k = 0; k < 8; k++) g.add(place(inkBox(.5, .05, .02, PM('#e8e4dc')), -.55 + (k % 2) * 1.1, 1.45 - Math.floor(k / 2) * .22, .05)); return g; }, x, y:3, talk:() => say('(Eight names chalked on the forge wall, in Corra Vane\'s hand. JORY PIKE, 19, is the first. She renews the chalk every morning.)') })
+    ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 && !globalThis.brYard ? null : { key:'sol' + i, model:soldierModel(pLook('#7a2a1e', '#2a1a12', SKINS[i % 6], ['helmet']), !!s.lowered), x, y:1, dir:'down', name:'Soldier', talk:() => say(s.st >= 9 ? 'Soldier: (Looking at his own hands.) I knew those men. I went to school with half of them.' : 'Soldier: (Red-eyed, shaking with rage at nothing.) Back in line!') }),
+    ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 && !globalThis.brYard ? (i === 2 && { key:'names', model:() => { const g = new THREE.Group(); g.add(place(inkBox(2.2, 1.1, .08, PM('#3a3836')), 0, 1.05, 0)); for (let k = 0; k < 8; k++) g.add(place(inkBox(.5, .05, .02, PM('#e8e4dc')), -.55 + (k % 2) * 1.1, 1.45 - Math.floor(k / 2) * .22, .05)); return g; }, x, y:3, talk:() => say('(Eight names chalked on the forge wall, in Corra Vane\'s hand. JORY PIKE, 19, is the first. She renews the chalk every morning.)') })
       : { key:'str' + i, look:i === 2 ? CORRA : folkLook('ANGER', i + 1), x, y:3, dir:'up', name:i === 2 ? 'Corra Vane' : 'Striker', ...(i === 2 ? { hold:true } : {}), talk:() => say(s.st >= 9 ? (i === 2 ? 'Corra Vane: Eight hours. We got eight hours. Jory would have laughed.' : 'Striker: We\'re going back in Monday. On our terms.') : i === 2 ? 'Corra Vane: (Not taking her eyes off the muskets.) The cellar. Go!' : 'Striker: We\'re not moving.') }),
     { key:'haldane', look:pLook('#5a1a12', '#8a8078', SKINS[1], ['helmet', 'longcoat', 'beard']), x:12, y:2, dir:'down', name:'Captain Haldane', talk:() => say(s.st >= 9 && !s.dark ? 'Captain Haldane: I don\'t know what I was about to do. I do know. That\'s the worst part.' : 'Captain Haldane: (His hand is raised. He is counting under his breath.)') },
     { key:'jory', model:() => { const g = new THREE.Group(); g.add(place(inkBox(.5, .7, .05, PM('#6a4a30')), 0, .6, 0)); return g; }, x:15, y:5, talk:() => say('(A forge apron, nailed to the wall. Under it, in chalk: JORY PIKE, 19.)') }
@@ -9701,10 +9701,10 @@ async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1 || s.sc >= 3) 
   await say('Cantor Sear: Do you know how much rage a massacre makes? Enough to light the capital for a year. Walk away and you can have a share.');
   const c = await ask('Cantor Sear', ['Stop him', 'Take his share and walk away']);
   if (c === 1) {
-    s.st = 9; s.dark = 1; s.sc = 3; evSin(5); await evDark('ANGER', 1100);
-    await say('(You climb out of the cellar.)'); await evAngClimbOut(8, 7); await say('(Across the forge yard, Captain Haldane raises his hand.)');
-    await fadeTo(1, 1600); evRedraw(); await say('(You don\'t look back. Behind you, the forge yard goes very quiet.)'); await fadeTo(0, 2000);
-    await say('(Seven strikers don\'t come home. By morning their names are chalked on the forge wall under Jory\'s, in Corra Vane\'s hand.)');
+    s.st = 9; s.dark = 1; s.sc = 3; globalThis.brYard = 1; evSin(5); await evDark('ANGER', 1100);
+    await say('(You climb out of the cellar.)'); await evAngClimbOut(8, 7); await brCut(() => brShot(12, 1.3, 2.2, 10, 8.5, 0, .36, 1)); await say('(Across the forge yard, Captain Haldane raises his hand.)');
+    await fadeTo(1, 1600); globalThis.brYard = 0; evRedraw(); await say('(You don\'t look back. Behind you, the forge yard goes very quiet.)'); await fadeTo(0, 2000);
+    await say('(Seven strikers don\'t come home. By morning their names are chalked on the forge wall under Jory\'s, in Corra Vane\'s hand.)'); await brCut(() => brOver());
     await evOut('ANGER');
   } else {
     if (!await evFight('Cantor Sear', [[spAt('ANGER', 1, 2), evLv('ANGER', -1)], [spAt('ANGER', 2, 0), evLv('ANGER')], [spAt('DISGUST', 2, 0), evLv('ANGER')]])) return;
@@ -9712,9 +9712,10 @@ async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1 || s.sc >= 3) 
     await evGoTo('cistern', [1, 0]); await evWork(450, 'hands'); s.kicked = 1; evRedrawOne('cistern'); evMist(2, 2, '#c85a3a', 12, 1.8, 2200);
     await say('(You kick the jars into the dark and run for the yard.)'); await evAngClimbOut(12, 5);
     await say('(You stand in the middle, between the muskets and the strikers, and tell them, very loudly, what\'s in their water.)');
+    if (BR.view === 2) await brCut(() => brShot(12, 1.3, 2.2, 10, 8.5, 0, .36, 1));
     await say('(Captain Haldane looks at his own raised hand for a long time. Then he lowers it.)');
     s.lowered = 1; for (let i = 0; i < 5; i++) { evRedrawOne('sol' + i); await wait(550); }
-    await say('(One by one, the muskets come down.)');
+    await say('(One by one, the muskets come down.)'); if (BR.view === 2) await brCut(() => brOver());
     s.st = 9; await evReward(800, [['iron', 3], ['quill', 2], ['hearth', 1]]);
   } }
 
@@ -24975,7 +24976,8 @@ evExit = async function (t, keys, x, y) { return brRunOut(t, keys, x, y); };
 // The gate guards of the Garrison sag against the wall, as the words say, and stay there.
 { const d = EVSC.evsc_anger, f = d.ents; d.ents = s => { const L = f(s); if (s.sc >= 1) for (const [k, i, x] of [['g1', 2, 6], ['g2', 3, 10]]) L.push({ key:k, look:pLook('#7a2a1e', '#2a1a12', SKINS[i], ['helmet']), x, y:15, dir:'up', name:'Garrison guard', hold:true, talk:() => say('(The guards sag against the wall, panting, confused.)') }); return L; }; }
 // A journey saved on the very spot where the well stands now: you stand in front of it.
-{ let m = -1; const f = brMoTick; brMoTick = function () { f(); if (m !== BR.map && scene === 'world') { m = BR.map; if (S.map === 'larkhollow' && !busy) { const w = ents(S.map).find(e => e.id === 'ev_well'); if (w && w.x === S.x && w.y === S.y) { S.y++; placePlayer(true); } } } }; }
+{ const at = () => S.map === 'larkhollow' && S.x === 46 && S.y === 31, f = buildWorld; buildWorld = function (id) { if (id === S.map && at()) { S.y++; S.dir = 'up'; } return f.apply(this, arguments); };
+  let m = -1; const g = brMoTick; brMoTick = function () { g(); if (m !== BR.map && scene === 'world' && !busy) { m = BR.map; if (at()) { S.y++; placePlayer(true); } } }; }
 // A journey saved under the well before it moved comes back up beside the well where it stands now.
 { const f = evLeave; evLeave = function (t, line) { const q = S.ev && S.ev.JOY && S.ev.JOY.ret; if (t === 'JOY' && q && q.map === 'larkhollow' && Math.abs(q.x - 42) + Math.abs(q.y - 31) === 1) q.x += 4; return f(t, line); }; }
 // The jars on the shelves all round the place under the well: a quarter of them goes with each shelf you break.
