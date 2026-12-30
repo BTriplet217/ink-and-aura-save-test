@@ -8446,9 +8446,9 @@ function eventEnts(map, taken) {
     wall = (id, model, talk, x, t, markH) => out.push({ id, x, y:2, dir:'down', model, talk, mark:on(t), markH:markH || 3.3 }),   // set into the north wall, facing the square
     prop = (id, kind, talk, x, y, t, markH) => at({ id, model:EV_PROP[kind], talk, mark:on(t), markH:markH || 2.6, stay:true }, x, y);   // stay: a well or a tower is never nudged aside by passers-by
   // 1 JOY
-  if (city('JOY')) { const s = evS('JOY'); at({ id:'ev_hettie', look:HETTIE, name:'Hettie Brack', talk:evJoyHettie, mark:ask0('JOY') }, cx - 4, cy); prop('ev_well', 'well', evJoyWell, cx + 12, cy + 3, 'JOY'); }   // in the open garden by the bandstand
+  if (city('JOY')) { const s = evS('JOY'); at({ id:'ev_hettie', look:HETTIE, name:'Hettie Brack', talk:evJoyHettie, mark:ask0('JOY') }, cx - 4, cy); prop('ev_well', 'well', evJoyWell, cx + 16, cy + 3, 'JOY'); }   // in the open garden by the bandstand
   // 2 HOPE
-  if (city('HOPE')) { const s = evS('HOPE'); at({ id:'ev_orla', look:ORLA, name:'Orla Hollis', talk:evHopeOrla, mark:ask0('HOPE') }, cx - 4, cy); wall('ev_station', EV_PROP.station, evHopeStation, 38, 'HOPE', 3.7);
+  if (city('HOPE')) { const s = evS('HOPE'); at({ id:'ev_orla', look:ORLA, name:'Orla Hollis', talk:evHopeOrla, mark:ask0('HOPE') }, cx - 4, cy); wall('ev_station', EV_PROP.station, evHopeStation, 38, 'HOPE', 4.5);
     mem('ev_rusk', 41, 3, s.st >= 9 ? '(Flowers under the departures board, and a hat. "E. RUSK — WAITED FOR THE 4:10 FOR 30 YEARS.")' : '(Through the station\'s front window you can see a man lying under the departures board. Nobody has moved him.)'); }
   // 3 CALM
   if (city('CALM')) { const s = evS('CALM'), home = calmHome(M), P = calmPond(M, cx, cy), mx = P ? Math.round((P.x0 + P.x1) / 2) : cx + 5, done = s.st >= 9;
@@ -9092,14 +9092,14 @@ async function evJoyWell() { const s = evS('JOY'); if (s.st < 1) return say('(An
 async function evJoyCollector() { const s = evS('JOY'); if (s.sc >= 1) return;
   await say('Choir collector: Hm? Wrong well, friend. Go back up the ladder and forget you saw this. No? All right.');
   if (!await evFight('Choir collector', [[spAt('JOY', 0, 1), evLv('JOY', -3)], [spAt('JOY', 1, 0), evLv('JOY', -2)]])) return;
-  await say('(The collector bolts up a side passage.)'); await evExit('JOY', ['collector'], 2, 10, 1200); s.sc = 1; evRedraw(); await evWalk('JOY', [['gilt', 6, 2, 'down']], 700);
+  await say('(The collector bolts for the ladder.)'); await evExit('JOY', ['collector'], 2, 10, 1200); s.sc = 1; evRedraw(); await evWalk('JOY', [['gilt', 6, 2, 'down']], 700);
   await say('Cantor Gilt: (From the far end of the cavern, without turning round.) Leave him. Come here. I want you to see this before you ruin it.'); }
 async function evJoyGilt() { const s = evS('JOY'); if (s.sc >= 3) return; if (s.sc < 1) return say('(At the far end, a tall figure in grey is corking jars, one after another, and doesn\'t look round.)');
   if (s.sc < 2) { await say('Cantor Gilt: (Corking a jar with great care.) Do you know what a child\'s laugh fetches in the capital? Nothing is purer. They\'ll make more. Children always do.');
     if (!await evFight('Cantor Gilt', [[spAt('JOY', 1, 1), evLv('JOY', -1)], [spAt('JOY', 2, 0), evLv('JOY')]])) return; s.sc = 2; }
   await say('(Gilt staggers back against the shelves.)'); await say('Cantor Gilt: Keep one. Just one. Do you know what a laugh like that does for you, on a bad night?');
   const c = await ask('The jars of laughter', ['Smash them all', 'Pocket one, smash the rest', 'Leave them for Sable']);
-  await evWalk('JOY', [['gilt', 11, 1, 'up']], 900);
+  await evExit('JOY', ['gilt'], 6, 14);
   // you go along the shelves yourself, one after another, and break them
   const smash = async () => { s.broke = s.broke || {};
     for (let i = 0; i < 4; i++) { const [x, y] = JOY_SH[i]; await evGoTo('sh' + i); await evWork(450, 'hands'); s.broke[i] = 1; evRedrawOne('sh' + i); evMist(x, y, '#ffd77a', 10, 3.2, 2400); await wait(300); }
@@ -9241,7 +9241,7 @@ function calmPondEnts(map, s, cx, cy, at, all) {
   for (let i = 0; i < 4; i++) { const e = out.find(o => o.id === 'evs_sl' + i); if (e && !(s.slAt && s.slAt[i])) { s.slAt = s.slAt || {}; s.slAt[i] = [e.x, e.y]; } }
   if (s.st >= 1 && s.st < 9 && sc < 1) put('pondm', { manif:spAt('CALM', 2, 1), big:true, odd:true, talk:() => say('(Something huge and pale lies just under the water, breathing with the whole town.)') }, mx, my, true);
   // Sloe, on the far bank by the crates once the pond has let go, until he walks round to you.
-  if (s.st === 2 && sc >= 1 && sc < 2) put('sloe', { look:{ ...CHOIR(5), gear:['longcoat', 'satchel'] }, name:'Sloe', dir:'left', stay:true, talk:evCalmSloe }, x1 + 1, y0);   // stay: once he's walked up beside you, nobody shuffles him off along the bank (Blaine, 6 Dec)
+  if (s.st === 2 && sc >= 1 && (sc < 2 || globalThis.brSloe && !(s.gone && s.gone.sloe))) put('sloe', { look:{ ...CHOIR(5), gear:['longcoat', 'satchel'] }, name:'Sloe', dir:'left', stay:true, talk:evCalmSloe }, x1 + 1, y0);   // stay: once he's walked up beside you, nobody shuffles him off along the bank (Blaine, 6 Dec)
   return out;
 }
 const calmPondMid = () => { const L = ents(S.map).filter(e => e.id === 'evs_crates' || e.id === 'evs_crates2'); return L.length ? [Math.round((L[0].x + L[L.length - 1].x) / 2), L[0].y + 1] : [S.x, S.y - 2]; };
@@ -9269,13 +9269,12 @@ async function evCalmSloe() { const s = evS('CALM'); if (s.sc >= 2) return;
       evS('CALM').dirs.sloe = face; ENTC.t = 0; await wait(250); } } }
   await say('Sloe (Choir carter): I just carry the crates. That\'s all. I just carry them.');
   if (!await evFight('Sloe', [[spAt('CALM', 1, 0), evLv('CALM', -2)], [spAt('CALM', 1, 2), evLv('CALM', -1)], [spAt('FEAR', 1, 0), evLv('CALM', -1)]])) return;
-  s.sc = 2; evRedraw();
-  const c = await ask('The crates of bottled Calm', ['Smash every one', 'Sell them back to Sloe\'s buyer']);
+  globalThis.brSloe = 1; s.sc = 2; const c = await ask('The crates of bottled Calm', ['Smash every one', 'Sell them back to Sloe\'s buyer']);
   if (c === 0) { const onsite = S.map !== 'evsc_calm', C = ents(S.map), c1 = C.find(o => o.id === 'evs_crates'), c2 = C.find(o => o.id === 'evs_crates2');
     s.smashed = 1; evRedrawOne('crates'); evMist(c1 ? c1.x : 7, c1 ? c1.y : 6, '#d8e8f0', 14, 3, 2800); await wait(500); evRedrawOne('crates2'); await evMist(c2 ? c2.x : 10, c2 ? c2.y : 6, '#d8e8f0', 14, 3, 2800);
-    if (onsite) { s.gone = s.gone || {}; s.gone.sloe = 1; evRedrawOne('sloe'); } else await evExit('CALM', ['sloe'], 15, 11, 1400);
+    const off = evExit('CALM', ['sloe'], S.x, S.y); if (!onsite) await off;
     await say('(The bottles break against the stones, and the sleep in them drifts off over the water like mist off a kettle. Behind you, someone starts to cry, and someone else laughs at them for it, and then they\'re both laughing.)'); s.st = 9; await evReward(350, [['iron', 2], ['quill', 2]]); }
-  else { s.st = 9; s.dark = 1; evSin(2); await evHoldUp(EV_HELD.purse()); await say('(Sloe\'s buyer pays well and asks no questions. The crates go back into the pond that night. Moonmoss gets very peaceful.)'); await evDark('CALM', 800); }
+  else { s.st = 9; s.dark = 1; evSin(2); await evHoldUp(EV_HELD.purse()); await say('(Sloe\'s buyer pays well and asks no questions. The crates go back into the pond that night. Moonmoss gets very peaceful.)'); await evDark('CALM', 800); await evExit('CALM', ['sloe'], S.x, S.y); }
   if (S.map === 'evsc_calm') await evLeave('CALM'); else { evRedraw(); try { playMusic(themeFor(S.map)); } catch (e) {} } }
 
 // ---------------------------------------------------------------- 4. CONFIDENCE — the Proving ring
@@ -9412,10 +9411,10 @@ async function evSurpLevers() { const s = evS('SURPRISE'); if (s.sc >= 1) return
 async function evSurpStartler() { const s = evS('SURPRISE'); if (s.sc >= 2 || s.sc < 1) return;
   await say('Choir startler: (Banging the pan right in your face.) BOO! Hah. You didn\'t even jump. Shame.');
   if (!await evFight('Choir startler', [[spAt('SURPRISE', 1, 1), evLv('SURPRISE', -2)], [spAt('FEAR', 1, 1), evLv('SURPRISE', -2)]])) return;
-  s.sc = 2; evRedraw(); await say('Mistress Vell: (From the back of the room.) Do you know how hard it is to surprise someone who\'s expecting it? You have to be creative. Come here. Let me show you.'); }
+  await evExit('SURPRISE', ['startler'], 6, 15); s.sc = 2; evRedraw(); await say('Mistress Vell: (From the back of the room.) Do you know how hard it is to surprise someone who\'s expecting it? You have to be creative. Come here. Let me show you.'); }
 async function evSurpVell() { const s = evS('SURPRISE'); if (s.sc >= 3) return; if (s.sc < 2) return say('Mistress Vell: (From the back of the room, not looking up.) Not yet, dear.');
   if (!await evFight('Mistress Vell', [[spAt('SURPRISE', 1, 2), evLv('SURPRISE', -1)], [spAt('SURPRISE', 2, 0), evLv('SURPRISE')]])) return;
-  await evExit('SURPRISE', ['vell'], 11, 1, 900); s.sc = 3; evRedraw(); await say('(Vell is gone through a side hatch before you can catch her. The startle-box on the table ticks on, and the people in the cages are watching you.)'); }
+  await evExit('SURPRISE', ['vell'], 11, 1, 900); s.sc = 3; evRedraw(); await say('(Vell is gone through the mirror before you can catch her. The startle-box on the table ticks on, and the people in the cages are watching you.)'); }
 // Opening the cages, one at a time: you kneel at the latch, the door swings, and they come out.
 async function evSurpOpen(i) { const s = evS('SURPRISE'); s.op = s.op || {}; if (s.op[i]) return;
   await evGoTo('cage' + i, [i % 2 ? -1 : 1, 0]); await evWork(1300, 'kneel'); s.op[i] = 1; evRedrawOne('cage' + i, 'fr' + i);
@@ -9692,7 +9691,7 @@ async function evAngBarracks() { const s = evS('ANGER'); if (s.st < 1) return sa
 async function evAngGuards() { const s = evS('ANGER'); if (s.sc >= 1) return;
   await say('Garrison guard: You! You\'re with them! I can SMELL it on you!');
   if (!await evFight('Garrison guard', [[spAt('ANGER', 1, 0), evLv('ANGER', -3)], [spAt('ANGER', 1, 1), evLv('ANGER', -2)]])) return;
-  s.sc = 1; evRedraw(); await say('(The guards sag against the wall, panting, confused. One of them points, shaking, at the cellar stair on your left. Down there, a Choir Cantor is tipping a glowing red jar into the soldiers\' drinking cistern.)'); }
+  await evWalk('ANGER', [['g1', 6, 15, 'up'], ['g2', 10, 15, 'up']], 1100); s.sc = 1; evRedraw(); await say('(The guards sag against the wall, panting, confused. One of them points, shaking, at the cellar stair on your left. Down there, a Choir Cantor is tipping a glowing red jar into the soldiers\' drinking cistern.)'); }
 async function evAngDown() { const s = evS('ANGER');
   if (s.sc < 1) return say('(The cellar stair. The guards on the gate are watching you.)');
   await evFloor('ANGER', 1, 7, 3, 'left', s.sc >= 3 ? '(You go back down into the cellar.)' : '(You go down the cellar stair, as quietly as you can.)'); }
@@ -9709,7 +9708,7 @@ async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1 || s.sc >= 3) 
     await evOut('ANGER');
   } else {
     if (!await evFight('Cantor Sear', [[spAt('ANGER', 1, 2), evLv('ANGER', -1)], [spAt('ANGER', 2, 0), evLv('ANGER')], [spAt('DISGUST', 2, 0), evLv('ANGER')]])) return;
-    await evExit('ANGER', ['sear'], 6, 4, 900); s.sc = 3; evRedraw();
+    await evExit('ANGER', ['sear'], 7, 4, 900); s.sc = 3; evRedraw();
     await evGoTo('cistern', [1, 0]); await evWork(450, 'hands'); s.kicked = 1; evRedrawOne('cistern'); evMist(2, 2, '#c85a3a', 12, 1.8, 2200);
     await say('(You kick the jars into the dark and run for the yard.)'); await evAngClimbOut(12, 5);
     await say('(You stand in the middle, between the muskets and the strikers, and tell them, very loudly, what\'s in their water.)');
@@ -24404,7 +24403,7 @@ function brUnder(g, host, out) { const v = o => { if (o !== g && (o.userData.br 
 function brAirScan(fight, root, L) {
   const out = []; brFxD.clear();
   if (fight) for (const c of battleScene.children) { if (c === arena || c === battleSky || c.isLight || c.userData.br || c.userData.brF0) continue; c.traverse(o => brLeaf(o, null, out)); }
-  for (const g of L) { if (g.userData.br) { if (g.userData.br.k !== 's') brUnder(g, g, out); } else g.traverse(o => { if (o.isSprite) brLeaf(o, g, out); }); }
+  for (const g of L) { if (g.userData.br) { if (g.userData.br.k !== 's') brUnder(g, g, out); } else { const own = !!brProp(g); g.traverse(o => { if (o.isSprite || own && o.isMesh && o.parent && o.parent.userData.brMark) brLeaf(o, g, out); }); } }
   if (!fight && world) { for (const c of world.children) if (c.userData.brHost) c.traverse(o => brLeaf(o, c.userData.brHost, out)); }   // the lighthouse's lamp and beam are drawn by light_station.gd, which asks lamp() below
   if (!fight && world) brLoose(out);
   BR.fx = out;
@@ -24655,7 +24654,7 @@ function brStage(o, k) {   // 16 numbers: uid of the speaker, a place to look at
     else if (EV_STAGE.look) F = [EV_STAGE.look[0], EV_STAGE.look[1]];
     else if (g) F = [g.position.x, g.position.z];
     else if (FAV_CAM && FAV_TGT && FAV_TGT.parent) F = [FAV_TGT.position.x, FAV_TGT.position.z];
-    else { let n = 0, x = 0, z = 0; for (const id in W.npcs) { const q = W.npcs[id]; if (q.userData.forceWalk && q.visible && Math.hypot(q.position.x - P.position.x, q.position.z - P.position.z) < 12) { n++; x += q.position.x; z += q.position.z; } }
+    else { let n = 0, x = 0, z = 0; for (const id in W.npcs) { const q = W.npcs[id]; if (q.userData.forceWalk && !q.userData.brOut && !EVSC[S.map] && q.visible && Math.hypot(q.position.x - P.position.x, q.position.z - P.position.z) < 12) { n++; x += q.position.x; z += q.position.z; } }
       if (n) { F = [x / n, z / n]; brActAt(F[0], F[1], 900); } else if (brAct.t > now) F = [brAct.x, brAct.y]; else if (UI.dlg) F = brNamed(P); } }
   if (F) { o[k + 1] = F[0]; o[k + 2] = groundY(Math.round(F[0]), Math.round(F[1])); o[k + 3] = F[1]; o[k + 4] = 1; }
   const L = W.talkLight; if (L && EVSC[S.map]) { o[k + 5] = L.intensity / 2.6; o[k + 6] = L.position.x; o[k + 7] = L.position.y; o[k + 8] = L.position.z; }
@@ -24705,7 +24704,10 @@ function brProp(g, deep = 0) { const u = g.userData, extra = u.brProp && !u.brWh
 { const P = EV_PROP, wrap = (k, name) => { const f = P[k]; if (f) P[k] = (...a) => brCall(f(...a), name(...a)); };
   wrap('jars', (full = true) => 'jars:' + (full ? 1 : 0)); wrap('shards', () => 'shards'); wrap('bench', () => 'bench'); wrap('board', (t = '') => 'board:' + t); wrap('levers', (d = []) => 'levers:' + d.join(','));
   wrap('bellframe', () => 'bell:' + (P.ringing ? 'ringing' : 'still')); wrap('cistern', () => 'cistern:' + (P.noJars ? 0 : 1)); wrap('sunkCrate', () => 'sunkcrate'); wrap('crates', () => 'crates'); wrap('ropeladder', () => 'ropeladder'); wrap('ring', () => 'ring');
-  wrap('housefront', (b = false) => 'housefront:' + (b ? 'burnt' : 'whole')); wrap('cagewith', (l, o = false) => 'cage:' + (o ? 'open' : 'shut')); wrap('mirror', () => 'mirror'); wrap('pump', () => 'pump'); wrap('stair', () => 'evstair'); wrap('mooring', () => 'mooring'); }
+  wrap('housefront', (b = false) => 'housefront:' + (b ? 'burnt' : 'whole')); wrap('cagewith', (l, o = false) => 'cage:' + (o ? 'open' : 'shut')); wrap('mirror', () => 'mirror'); wrap('pump', () => 'pump'); wrap('stair', () => 'evstair'); wrap('mooring', () => 'mooring');
+  // what stands in the towns: the wishing well, the bell tower, the station front, the arches into the lanes, the empty cage at the edge of the wood
+  wrap('well', () => 'well'); wrap('station', () => 'station'); wrap('cage', () => 'campcage'); wrap('arch', (t, o = {}) => 'arch:' + (/^WICKET/.test(t) ? 'wicket' : /^GARRISON/.test(t) ? 'garrison' : o.chalk ? 'unclean' : 'ferrow'));
+  { const f = P.tower; P.tower = () => { const g = f(); g.scale.set(1, 1, 1); return brCall(g, 'tower'); }; } }
 for (const k of Object.keys(EV_HELD)) { const f = EV_HELD[k]; EV_HELD[k] = (...a) => { const m = f(...a); return () => brCall(m(), 'held_' + k + (k === 'jar' ? ':' + (a[0] || '#c8d088') : '')); }; }
 // Things a scene makes for itself: which scene, which thing, its name now.
 const brThing = (t, keys, name) => { const d = EVSC['evsc_' + t]; if (!d) return; const f = d.ents; d.ents = s => f(s).map(e => e && e.model && keys.test(e.key) ? { ...e, model:(m => () => { const g = m(), n = name(s, e); return n ? brCall(g, n) : g; })(e.model) } : e); };
@@ -24720,6 +24722,8 @@ const brRide = (g, n) => { if (g) { brCall(g, n); g.userData.brWhole = 1; } retu
   w('swings', g => brRide(g.userData.spin, 'swings_top')); w('teacups', g => brRide(g.userData.spin, 'teacups')); w('droptower', g => brRide(g.userData.car, 'droptower_car')); w('striker', g => brRide(g.userData.puck, 'puck')); }
 { const f = buildTrain; buildTrain = function () { const t = f(); brRide(t.g, 'train'); return t; }; }
 { const f = wreckedTrain; wreckedTrain = function (...a) { return brRide(f(...a), 'trainwreck'); }; }
+// The gold marker over a thing Godot draws itself: it still comes over from here, as it does over people.
+{ const f = evMarkOn; evMarkOn = function (e) { const g = W.npcs[e.id], n = g ? g.children.length : 0; f(e); if (g && g.children.length > n) g.children[g.children.length - 1].userData.brMark = 1; }; }
 // ---------------------------------------------------------------- small moments on the road, played out as the words tell them ------
 // The snared fox in the Pinewind. The words, the choice and what follows from it are the original's; Godot plays the fox (scripts/fox.gd) and holds the view.
 // brFox: '' = as the journey has it, near = you stand over it, free, leave = what you chose, gone = only the snapped snare.
@@ -24939,6 +24943,44 @@ brWhen.push({ t:'(You tip a candle to the old flame', map:brOn('cinder_reach_in1
   await tween(900, k0 => { const k = brEase(k0); c.position.set(brMix(a.x, 4.86, k), brMix(a.y, .845, k), brMix(a.z, 6.16, k)); c.rotation.set(0, brMix(c.rotation.y, 0, k), -.75 * k, 'YXZ'); }); await wait(650); brDrop(c); const l = brPut('m_candle:lit', 4.86, .845, 6.16); l.rotation.z = -.75; await wait(500); const h = brAt('you'); await tween(700, k0 => { const k = brEase(k0); l.position.set(brMix(4.86, h[0] + Math.sin(h[2]) * .27, k), brMix(.845, .62, k), brMix(6.16, h[1] + Math.cos(h[2]) * .27, k)); l.rotation.z = -.75 * (1 - k); }); off = brHeld(l, 'you', .27, -.08, .62); brTo(P, BRH.stick, 300);
   brShot(1.25, .74, 6, 4.0, 3.9, 1.05, .28); const mo = m ? brGo(m, [[3.4, 4.9], [1.55, 5.25]], 1.15).then(() => brTurn_(m, brYaw(1.55, 5.25, .6, 5.95), 350)) : null; await brGo('you', [[2.6, 6.85], [1.35, 6.62]], 1.9); await brTurn_('you', -Math.PI / 2 - .1, 250); off(); brPoseNow(P, BRH.reach); await brFly(l, [.66, .695, 6.42], 900, .06); brD.lit = l; await wait(300); brPoseNow(P, null); if (mo) await mo; if (m) { brPoseNow(m, BRH.reach); await wait(550); await tween(1100, k => { l.position.z = brMix(6.42, 6, brEase(k)); }); brTo(m, BRH.rest, 600); } await wait(900); },
   after:async () => { await brCut(() => { const m = W.npcs.lampkeep; if (m) { brPoseNow(m, null); brM.acts.delete(m); } brOver(); }, 450); } });
+
+// ---------------------------------------------------------------- whoever leaves an event leaves by the way you came in ------
+// The original sent them into a corner, or into a wall, and took them away there. Here they run round you and everybody else to the way out, through it, and are gone.
+// Upstairs and in cellars the way out is the stair the original names. Under the well it is the rope ladder: they climb it.
+const brWalkers = /^(pass|grieve)/;
+function brWayOut(x0, y0, x1, y1, self) {      // tiles, round people, then straightened as far as the floor allows
+  const M = MAPS[S.map], id = (x, y) => y * M.w + x, L = ents(S.map).filter(e => e.id !== self && !e.invisible && W.npcs[e.id]).map(e => [e.x, e.y]); L.push([S.x, S.y]);
+  const floor = (x, y) => { const c = tileAt(x, y); return c != null && !SOLID.has(c) && c !== '~' && (c !== 'D'); };
+  for (const round of [1, 0]) { const taken = (x, y) => round && !(x === x1 && y === y1) && L.some(q => Math.hypot(q[0] - x, q[1] - y) < .75);
+    const ok = (x, y) => floor(x, y) && !taken(x, y), prev = new Map([[id(x0, y0), null]]), q = [[x0, y0]]; let got = false;
+    while (q.length) { const [x, y] = q.shift(); if (x === x1 && y === y1) { got = true; break; } for (const [a, b] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const n = [x + a, y + b], k = id(...n); if (n[0] >= 0 && n[0] < M.w && !prev.has(k) && ok(...n)) { prev.set(k, [x, y]); q.push(n); } } }
+    if (!got) continue; const P = []; for (let p = [x1, y1]; p; p = prev.get(id(...p))) P.unshift(p);
+    const clear = (a, b) => { const D = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(D * 5), sx = -(b[1] - a[1]) / (D || 1) * .32, sy = (b[0] - a[0]) / (D || 1) * .32; for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n; for (const s of [-1, 1]) if (!floor(Math.round(x + sx * s), Math.round(y + sy * s))) return false; if (round && i > 1 && L.some(q => Math.hypot(q[0] - x, q[1] - y) < .7)) return false; } return true; };
+    const out = []; for (let i = 0; i < P.length - 1;) { let j = P.length - 1; while (j > i + 1 && !clear(P[i], P[j])) j--; out.push(P[j]); i = j; } return out; }
+  return null;
+}
+async function brRunOut(t, keys, x, y) {
+  const d = EVSC[S.map], s = evS(t), M = MAPS[S.map], up = !!(d && (s.fl | 0)), joy = S.map === 'evsc_joy'; let door;
+  if (up) door = [x, y]; else if (joy) door = [5, 13]; else if (d) door = [d.start[0], M.h - 1]; else { const w = [M.entryS, M.entryN].filter(Boolean).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; door = [w.x, w.y]; }
+  await Promise.all(keys.map(async (k, i) => { const g = W.npcs['evs_' + k]; if (!g) return; if (i) await wait(i * 380); const u = g.userData, a = brAct1(g); u.brOut = 1; u.forceWalk = true;
+    const L = brWayOut(Math.round(a.x), Math.round(a.z), door[0], door[1], 'evs_' + k) || [door], sp = brWalkers.test(k) ? 2.4 : 4.4; let far = 0;
+    for (const p of L) { await brStep(g, a, p, sp); if (!d && (far += 1) > 40) break; }
+    if (joy) { await brStep(g, a, [5.05, 13.62], 2.4); a.yaw = 0; u.forceWalk = false; const h0 = g.position.y; await tween(1500, q => { a.h = h0 + 3.4 * q; }); } else if (d && !up) await brStep(g, a, [door[0], door[1] + .7], sp);
+    u.forceWalk = false; g.visible = false; brM.acts.delete(g); s.gone = s.gone || {}; s.gone[k] = 1; }));
+  s.gone = s.gone || {}; for (const k of keys) s.gone[k] = 1; evRedrawOne(...keys);
+}
+async function brStep(g, a, p, sp) { const x0 = a.x, z0 = a.z, L = Math.hypot(p[0] - x0, p[1] - z0); if (L < .02) return; const y1 = brYaw(x0, z0, p[0], p[1]), y0 = a.yaw, dy = Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0)), ms = L / sp * 1000;
+  await tween(ms, k => { a.x = brMix(x0, p[0], k); a.z = brMix(z0, p[1], k); a.yaw = y0 + dy * Math.min(1, k * ms / 220); }); }
+evExit = async function (t, keys, x, y) { return brRunOut(t, keys, x, y); };
+// The gate guards of the Garrison sag against the wall, as the words say, and stay there.
+{ const d = EVSC.evsc_anger, f = d.ents; d.ents = s => { const L = f(s); if (s.sc >= 1) for (const [k, i, x] of [['g1', 2, 6], ['g2', 3, 10]]) L.push({ key:k, look:pLook('#7a2a1e', '#2a1a12', SKINS[i], ['helmet']), x, y:15, dir:'up', name:'Garrison guard', hold:true, talk:() => say('(The guards sag against the wall, panting, confused.)') }); return L; }; }
+// A journey saved on the very spot where the well stands now: you stand in front of it.
+{ let m = -1; const f = brMoTick; brMoTick = function () { f(); if (m !== BR.map && scene === 'world') { m = BR.map; if (S.map === 'larkhollow' && !busy) { const w = ents(S.map).find(e => e.id === 'ev_well'); if (w && w.x === S.x && w.y === S.y) { S.y++; placePlayer(true); } } } }; }
+// A journey saved under the well before it moved comes back up beside the well where it stands now.
+{ const f = evLeave; evLeave = function (t, line) { const q = S.ev && S.ev.JOY && S.ev.JOY.ret; if (t === 'JOY' && q && q.map === 'larkhollow' && Math.abs(q.x - 42) + Math.abs(q.y - 31) === 1) q.x += 4; return f(t, line); }; }
+// The jars on the shelves all round the place under the well: a quarter of them goes with each shelf you break.
+{ let G = [], w = null; const f = brMoTick; brMoTick = function () { f(); if (scene !== 'world' || S.map !== 'evsc_joy') { G = []; w = null; return; } if (w !== world) { w = world; G = []; } const s = evS('JOY'), all = s.sc >= 3 && s.dark !== 1 && !s.keptShelves;
+  for (let i = 0; i < 4; i++) { const gone = all || !!(s.broke && s.broke[i]); if (!gone && !G[i]) G[i] = brPut('joyjars:' + i, 6, groundY(6, 3), 3); else if (gone && G[i]) { brDrop(G[i]); G[i] = null; } } }; }
 // ---------------------------------------------------------------- the animals ------------------------------------------------------
 // Godot has its own, detailed ones (scripts/critter.gd; Critter.WHO says which is which): only their place and their name come over from here.
 // What is said when you look at one, and where it stands, are the original's.
