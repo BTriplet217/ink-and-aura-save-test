@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ink &amp; Aura (save test)</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
-<meta name="ia-build" content="48ed959634">
+<meta name="ia-build" content="1b4c7cb632">
 <script>
 // TEST COPY ONLY. Every address under btriplet217.github.io shares one browser storage, so this copy keeps its own drawer:
 // each name it saves under gets "savetest:" in front. The game's code below is unchanged and still says inkaura_v4.
@@ -175,8 +175,9 @@ const sounds = [];
   };
 
   // Full screen is how the game is played, unless the player says otherwise in Settings (kept as welkin3d_full, '0' = off). A browser only allows it
-  // from a tap, a click or a key, and drops it when you leave the page, so any of those brings it back. Sound waits for the same first touch.
-  const root = document.documentElement, KEY = 'welkin3d_full', mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  // from a tap, a click or a key. Whoever leaves it by hand (a swipe, Back, Escape) stays out of it until the next start or until Settings turns it on again;
+  // only when the phone dropped it because the game was put away does the next tap bring it back. Sound waits for the same first touch.
+  const root = document.documentElement, KEY = 'welkin3d_full';
   let want = true, left = false, asked = false; try { want = localStorage.getItem(KEY) !== '0'; } catch (e) {}
   const whole = () => !!document.fullscreenElement;
   async function enter() {
@@ -185,9 +186,11 @@ const sounds = [];
     asked = false;
   }
   window.welkinTapped = false;
-  window.welkinFull = {can: !!(root.requestFullscreen && document.fullscreenEnabled), get on() { return want; },
+  window.welkinFull = {can: !!(root.requestFullscreen && document.fullscreenEnabled), get on() { return want && !left; },
     set(v) { want = v; left = false; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} if (v) enter(); else if (whole()) document.exitFullscreen().catch(() => {}); }};
-  document.addEventListener('fullscreenchange', () => { if (!whole() && mouse && !document.hidden) left = true; });      // left with Escape at a computer: stay out until the next start
+  let out = 0; const away = () => { if (performance.now() - out < 1500) left = false; };      // going to another app ends full screen too, a moment before or after: that is not a choice
+  document.addEventListener('fullscreenchange', () => { if (whole()) { left = false; return; } out = performance.now(); left = !document.hidden; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); addEventListener('pagehide', away);
   const touched = e => {
     if (e.type === 'keydown' && (e.key === 'Escape' || e.repeat || e.ctrlKey || e.altKey || e.metaKey)) return;
     if (navigator.userActivation && !navigator.userActivation.isActive) return;      // the end of a drag, for one

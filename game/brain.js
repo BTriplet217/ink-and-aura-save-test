@@ -23781,12 +23781,12 @@ async function titleFlow() {
   const saved = loadGame();
   { const S0 = S; try { if (saved && saved.map && MAPS[saved.map]) { S = saved; const th = themeFor(saved.map); if (th && th.track) prefetchTrack(th.track); } } catch (e) {} S = S0; }   // 21 Dec: Continue's music is ready when you pick it
   let c = 0;
-  if (TEST_BUILD) { if (await testTitle() !== 'new') return; }
+  if (TEST_BUILD) { if (await testTitle() !== 'new') return; c = 1; }   // a new journey was chosen, and the title has already asked: c = 0 would mean Continue
   else { S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
     $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
     titleComfort(); await fadeTo(0, 600); await titleGate();
     while (true) { const opts = saved ? ['Continue', 'New Journey', 'Credits'] : ['New Journey', 'Credits']; c = await choose(opts, { layout:'center', cancel:false }); if (opts[c] !== 'Credits') { if (!saved) c = c + 1; break; } await showCredits(); } }   // 5 Dec: the title stays up under the credits, so it fades title → credits → title and the game never shows
-  if (saved && c === 1) { const y = await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }); if (y !== 0) { $('#title').classList.add('hidden'); return titleFlow(); } }
+  if (!TEST_BUILD && saved && c === 1) { const y = await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }); if (y !== 0) { $('#title').classList.add('hidden'); return titleFlow(); } }
   if (!(saved && c === 0)) $('#title').classList.add('hidden');
   if (saved && c === 0) {   // Continue: the title fades straight to black, with no glimpse of the world behind it (29 Nov)
     if (!saved.name) { $('#title').classList.add('hidden'); S = saved; saved.name = await askName('Before you go on: what should people call you?', false, saved.hero); }
