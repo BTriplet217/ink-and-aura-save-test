@@ -9074,7 +9074,7 @@ Object.assign(EV_PROP, {
 // come at you as you get near them; you go shelf to shelf yourself to break the jars, and climb the ladder out.
 const JOY_SH = [[2, 3], [10, 3], [3, 5], [9, 5]];
 defScene('JOY', { name:'Under the Wishing Well', start:[6, 13], V:sceneV({ cave:true, sky:'#2a2014', fog:'#3a2c1a', fogNear:9, fogFar:26, hemi:'#e8c890', sun:.72, ground:['#4a3e2e', '#42372a', '#524433'], parts:'wisps', partC:['#ffe0a0', '#f0c070'], wall:'#3a3024' }),
-  rows:['RRRRRRRRRRRRR', 'RRR.......RRR', 'RR.........RR', 'R...........R', 'R...........R', 'RR.........RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRR.....RRRR', 'RRR.......RRR', 'RR.........RR', 'RR....~....RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRRR...RRRRR'],
+  rows:['RRRRRRRRRRRRR', 'RRR.......RRR', 'RR.........RR', 'R...........R', 'R...........R', 'RR.........RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRR.....RRRR', 'RRR.......RRR', 'RR.........RR', 'RR.........RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRRR...RRRRR'],
   ents:s => [
     { key:'ladder', model:EV_PROP.ropeladder, x:5, y:14, talk:() => evJoyClimb() },
     ...JOY_SH.map(([x, y], i) => (s.sc >= 3 && s.dark !== 1 && !s.keptShelves) || (s.broke && s.broke[i]) ? { key:'sh' + i, model:() => EV_PROP.jars(false), x, y, talk:() => say('(Broken glass, and a smell like birthday candles.)') }
