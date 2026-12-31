@@ -24458,7 +24458,7 @@ function brList() {
   const M = MAPS[S.map], npc = new Map(); for (const [id, g] of Object.entries(W.npcs || {})) npc.set(g, id);
   const E = scene === 'battle' ? [] : ents(S.map), fightNow = scene === 'battle';
   return JSON.stringify({ map:S.map, serial:BR.map, name:M.name, sub:M.sub || '', kind:M.kind, tiles:M.tiles.map(r => Array.isArray(r) ? r.join('') : r), solid:E.filter(e => !e.walkIn).map(e => [e.x, e.y]),
-    variant:BR.variant || '', look:brVibe(M), grey:ruinHere(S.map) ? 1 : S.flags.doom ? (greyMap(S.map) ? 1 : 0) : M.vibe && S.bound && S.bound[M.vibe] ? 1 : 0, settled:M.vibe && S.hearts && S.hearts[M.vibe] ? 1 : 0, bound:M.vibe && S.bound && S.bound[M.vibe] ? 1 : 0, restored:S.flags.restored ? 1 : 0, doom:S.flags.doom ? 1 : 0, gone:S.flags.hushDone ? 1 : 0, rest:S.flags.superDone ? 1 : 0, hero:S.hero, sleeve:brSleeve(), fight:scene === 'battle' ? 1 : 0, heart:B && B.opt && B.opt.heart ? 1 : 0, final:B && B.final ? 1 : 0, field:brField(), wear:B && B.final && scene === 'battle' ? SPECIES.HUSH.type : '', known:brKnown(),
+    variant:BR.variant || '', look:brVibe(M), grey:ruinHere(S.map) ? 1 : S.flags.doom ? (greyMap(S.map) ? 1 : 0) : M.vibe && S.bound && S.bound[M.vibe] ? 1 : 0, settled:M.vibe && S.hearts && S.hearts[M.vibe] ? 1 : 0, bound:M.vibe && S.bound && S.bound[M.vibe] ? 1 : 0, restored:S.flags.restored ? 1 : 0, doom:S.flags.doom ? 1 : 0, gone:S.flags.hushDone ? 1 : 0, rest:S.flags.superDone ? 1 : 0, hero:S.hero, sleeve:brSleeve(), fight:scene === 'battle' ? 1 : 0, dress:B && B.brDress ? 1 : 0, heart:B && B.opt && B.opt.heart ? 1 : 0, final:B && B.final ? 1 : 0, field:brField(), wear:B && B.final && scene === 'battle' ? SPECIES.HUSH.type : '', known:brKnown(),
     nodes:BR.nodes.map(g => { const b = g.userData.br, id = npc.get(g), e = id && E.find(x => x.id === id); return { i:g.userData.brI, k:b ? b.k : 'x', role:brRole(g), id:id || (brOpenStill(g) ? 'openstill' : ''), look:b && b.look, prop:b ? '' : brProp(g), sp:b && b.sp, big:b && b.big, hero:b && b.hero, numb:e && e.numb ? 1 : 0, held:!fightNow && g.parent === W.player ? 1 : 0, nest:g.parent !== world && g.parent !== battleScene && g.parent !== arena ? 1 : 0 }; }) });
 }
 function brGeo(i) { const g = BR.nodes.find(n => n.userData.brI === i); if (!g) return '{}'; const v = g.visible; g.visible = true; g.updateWorldMatrix(true, true); const inv = g.matrixWorld.clone().invert(), r = JSON.stringify(brFlat([g], { inv, wind:1 })); g.visible = v; return r; }   // a piece may be out of sight when it is asked for
@@ -24592,6 +24592,13 @@ testTitle = async function () {
     if (kept && await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }) !== 0) continue;
     if (k === 'stock' || k === 'new') { $('#title').classList.add('hidden'); TEST_STOCK = k === 'stock'; return 'new'; }
     setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await into(() => makeTestSave(k), 'Everything is open'); await thanksLetter(); return; } };
+// A meeting opens and closes in the dark: the curtain waits until Godot has the arena up with everybody in it (1), or the place back again (2). Nobody waits longer than 12 seconds.
+BR.stage = 2; BR.stageW = [];
+{ const f = fadeTo; fadeTo = async function (v, ms) { if (v === 0 && BR.on && (scene === 'battle' || scene === 'world' && BR.stage === 1)) { const w = scene === 'battle' ? 1 : 2;
+    if (BR.stage !== w) await new Promise(res => { const t = setTimeout(res, 12000); BR.stageW.push([w, () => { clearTimeout(t); res(); }]); }); } return f(v, ms); }; }
+function brStaged(n) { BR.stage = n; BR.stageW = BR.stageW.filter(q => q[0] !== n || (q[1](), false)); }
+// The arena is plain until whoever you meet has been introduced; then the story dresses it, and Godot's turns with it.
+{ const f = dressField; dressField = function () { if (B) { B.brDress = 1; BR.rev++; } return f.apply(this, arguments); }; }
 // The memories shown during the last battle are little scenes of their own, so they are drawn here, over the game, only while one is up.
 let brR = null;
 function brDraw() {
@@ -24610,10 +24617,11 @@ enterMem = async function (key, colour) {
   await wait(colour ? 3400 : 1300); return true; };          // it has gathered; and its colour is well on its way
 leaveMem = async function () { if (!BR.vis) return; BR.vis = null; memHud(false); await wait(700); };
 { const _au = ashUpset; ashUpset = async function () { BR.upset++; await _au(); await wait(1500); }; }          // he is seen, and the room is felt, before he speaks
-{ const _bb = battle; battle = async function (...a) { try { return await _bb.apply(this, a); } finally { if (BR.vis) { BR.vis = null; memHud(false); } } }; }
+{ const _bb = battle; battle = async function (...a) { const o = a[1] || {}; if (window.welkinGet && !o.final) for (const m of (o.group && o.group.length ? o.group : [a[0]]).slice(0, 3)) if (m && m.sp) window.welkinGet('m_' + m.sp.toLowerCase() + '.res');      // its body is fetched while the screen goes dark
+  try { return await _bb.apply(this, a); } finally { if (BR.vis) { BR.vis = null; memHud(false); } } }; }
 // "count|which|colour|times upset|the one that comes next", which is -1 when none is up
 function brVision() { const v = BR.vis, q = B && B.ashQ; return [BR.visN, v ? v.key : -1, v ? v.colour : 0, BR.upset, q ? (q.length ? q[0] : -1) : 0].join('|'); }
-window.brain = { vision:brVision, loud:() => AC.muted ? 0 : VOL, view:v => { BR.view = v; }, tick:brTick, list:brList, geo:brGeo, press, fxd:brFxInfo, tex:brTex, pulses:() => BR.pulse.map(q => q.toFixed(2)).join(','), events:() => { const s = BR.ev.join(' '); BR.ev.length = 0; return s; }, ev:code => eval(code), down:() => { if (BR.deck) BR.deck(); }, lamp:() => !(S.flags && (S.flags.lightOut || S.flags.ruin && ruinHere(S.map) || S.flags.doom && !S.flags.atoned)) ? 1 : 0, sounding:() => AC.muted || (AC.cur && !AC.next && !BR.song) ? 1 : 0,
+window.brain = { vision:brVision, staged:brStaged, loud:() => AC.muted ? 0 : VOL, view:v => { BR.view = v; }, tick:brTick, list:brList, geo:brGeo, press, fxd:brFxInfo, tex:brTex, pulses:() => BR.pulse.map(q => q.toFixed(2)).join(','), events:() => { const s = BR.ev.join(' '); BR.ev.length = 0; return s; }, ev:code => eval(code), down:() => { if (BR.deck) BR.deck(); }, lamp:() => !(S.flags && (S.flags.lightOut || S.flags.ruin && ruinHere(S.map) || S.flags.doom && !S.flags.atoned)) ? 1 : 0, sounding:() => AC.muted || (AC.cur && !AC.next && !BR.song) ? 1 : 0,
   aim:() => { const a = brAim(); return a ? (typeof a.e === 'object' && a.e ? a.e.id || a.e.sp || '' : a.e) : ''; }, stop:() => { BR.on = false; }, get S() { return S; }, BR };
 // ---------------------------------------------------------------- what is happening ------
 // Whatever visibly happens in a scene, for the 3D game: who is speaking, where to look, how people hold themselves, things that move, mist in the air.
