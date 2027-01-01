@@ -180,14 +180,16 @@ const sounds = [];
   const root = document.documentElement, KEY = 'welkin3d_full';
   let want = true, left = false, asked = false; try { want = localStorage.getItem(KEY) !== '0'; } catch (e) {}
   const whole = () => !!document.fullscreenElement;
+  const mode = m => matchMedia('(display-mode: ' + m + ')').matches, byPhone = () => !whole() && mode('fullscreen');      // whole() first: a browser tab in full screen counts as display-mode fullscreen too
+  const icon = navigator.standalone === true || mode('standalone') || mode('minimal-ui') || byPhone();      // opened from the Home Screen
   async function enter() {
     if (asked || whole()) return; asked = true;
     try { await root.requestFullscreen({navigationUI: 'hide'}); if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } catch (e) {}      // Escape stays the game's menu key; held down it still leaves full screen
     asked = false;
   }
   window.welkinTapped = false;
-  window.welkinFull = {can: !!(root.requestFullscreen && document.fullscreenEnabled), get on() { return want && !left; },
-    set(v) { want = v; left = false; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} if (v) enter(); else if (whole()) document.exitFullscreen().catch(() => {}); }};
+  window.welkinFull = {get can() { return !!(root.requestFullscreen && document.fullscreenEnabled) && !byPhone(); }, get on() { return icon ? whole() : want && !left; },
+    set(v) { if (icon) { if (v) enter(); else if (whole()) document.exitFullscreen().catch(() => {}); return; } want = v; left = false; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} if (v) enter(); else if (whole()) document.exitFullscreen().catch(() => {}); }};
   let out = 0; const away = () => { if (performance.now() - out < 1500) left = false; };      // going to another app ends full screen too, a moment before or after: that is not a choice
   document.addEventListener('fullscreenchange', () => { if (whole()) { left = false; return; } out = performance.now(); left = !document.hidden; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); addEventListener('pagehide', away);
@@ -196,7 +198,7 @@ const sounds = [];
     if (navigator.userActivation && !navigator.userActivation.isActive) return;      // the end of a drag, for one
     window.welkinTapped = true;
     for (const c of sounds) if (c.state === 'suspended' && !c.quiet && !document.hidden) c.resume().catch(() => {});
-    if (want && !left && window.welkinFull.can) enter();
+    if (!icon && want && !left && window.welkinFull.can) enter();
   };
   for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, touched, {capture: true, passive: true});
 
