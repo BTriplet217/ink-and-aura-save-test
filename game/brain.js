@@ -11174,10 +11174,11 @@ async function climbLighthouse() {
 // swings slowly round the whole city and the sea while things happen. Then back down to the base.
 async function climbToWatch() {
   const said = brPass('Sixty steps, around and around, the iron ringing under your feet.');
-  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await said;
+  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await said; await brWatchHint();
 }
+const brWatchHint = () => brPass('(The stair goes on up to the lamp. To go back down to the door, walk onto it from behind.)');
 async function lhWatchStair() {
-  const c = await ask('The spiral stair goes on up to the lamp, and back down to the door.', ['Climb up to the lamp', 'Go back down', 'Stay here']);
+  const c = brSt.pz < 2.8 ? 1 : 0;
   if (c === 0) return climbToGallery();
   if (c === 1) { const said = brPass('Sixty steps back down, round and round.'); await changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); return said; }
 }
@@ -11648,8 +11649,8 @@ function lhNightOff() { const N = LH_NIGHT; LH_NIGHT = null; if (!N) return; if 
 { const _tdN = tickDay; tickDay = function (dt) { _tdN(dt); try { lhNightTick(); } catch (e) {} }; }
 async function climbToGallery() {
   const farP = lhFarGet().catch(e => { console.error('lighthouse far view', e); return null; });   // 19 Dec: the view starts building while you read, a little at a time
-  await say('Thirty-two more steps, tighter and tighter, up toward the lamp.');
-  await fadeTo(1, 500);
+  const said = brPass('Thirty-two more steps, tighter and tighter, up toward the lamp.');
+  await fadeTo(1, 500); await said;
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
   LH_VIEW = { x:cx, z:cz, r:R, y:top, yaw:.95, pitch:-.3, cy:.95, cp:-.3, eye:top * 4.1 + .8, fog:7, fogN:30, fogF:214 };   /* 22 Dec (Blaine, distance fog): the far towns soften and the land fades into the sky toward the horizon; the town below stays clear (was 220 to 2500) */   /* 18 Dec (Blaine): "look farther away, but span longer": higher again, a wider view, a soft haze out to the horizon */   /* 18 Dec: start looking over the town and down the Coast Road */   /* 18 Dec (Blaine): it's a very tall lighthouse, so you look down from much higher */ CAM_TILT = [9.5, 2.6];   // 18 Dec: set before the world is built, so the screen never shows you at the tower door
   await changeMap({ map:'saltmere', x:4, y:4, dir:'down', dark:true });
@@ -11670,7 +11671,7 @@ async function climbToGallery() {
     await fadeTo(1, 500);
     lhNightOff(); LH_VIEW = null; hid.forEach(m => m.visible = true); lhFarOff(farG); worldScene.fog.color.copy(fogC0); camera.near = .3; camera.far = 140; resize();
     if (keeper) world.remove(keeper); P.scale.setScalar(sc0); RIDE_Y = null; mv.yaw = null; camFree = null; CAM_TILT = null; camQ = q0; camZoom = z0;
-    await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500);
+    await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500); await brWatchHint();
   }
 }
 async function galleryEvents(setKeeper) {
@@ -15326,18 +15327,17 @@ async function wellTalk(t) { const L = (t === 'CONFIDENCE' && evAlt(t)) ? WELL_L
 async function finaleDescend() {
   if (!S.flags.superDone) return say('(A stair of pale stone winds down past the edge of the water, further than the Stillwell should go. Somewhere below, Orrin Vale is still holding on. You can\'t go down while he does.)');
   if (S.flags.finalDone) return say('(The well is closed. The water is clear all the way down, and at the bottom there is only sand.)');
-  await say('At the edge of the clear water, the stones of the well go on down further than you ever saw. Orrin\'s spectacles are folded on the top step.');
+  await brPass('At the edge of the clear water, the stones of the well go on down further than you ever saw. Orrin\'s spectacles are folded on the top step.');
   if (epiCount('light') < EPI_NEED) return say(`(You can\'t make yourself go down alone. Maybe if more of the people you helped were with you. ${epiCount('light')} of the ${EPI_NEED} you need are with you.)`);
-  const c = await ask('Go down to the floor of the well? (This is the last chapter. When it ends, the story ends.)', ['Go down', 'Not yet']); if (c !== 0) return;
-  await say('You hear footsteps on the stairs behind you. You don\'t have to look. You know who they are.');
-  await fadeTo(1, 900); S.map = 'wellfloor'; S.x = 6; S.y = 32; S.dir = 'up'; ENTC.t = 0; buildWorld('wellfloor'); playMusic(themeFor('wellfloor')); await fadeTo(0, 900);
-  await say('(The people you helped have gone ahead of you, and stand along the walls, one in every alcove, all the way down to the end.)');
+  const said = brPass('You hear footsteps on the stairs behind you. You don\'t have to look. You know who they are.');
+  await fadeTo(1, 900); await said; S.map = 'wellfloor'; S.x = 6; S.y = 32; S.dir = 'up'; ENTC.t = 0; buildWorld('wellfloor'); playMusic(themeFor('wellfloor')); await fadeTo(0, 900);
+  await brPass('(The people you helped have gone ahead of you, and stand along the walls, one in every alcove, all the way down to the end.)');
 }
 async function finaleAsh() {
   await say('At the very bottom of the well, something is sitting in a heap of grey. It is the oldest thing that nobody ever felt.');
   await say('Ash: (It has the voice of a whole city.) They burned us with everyone inside. And then they put the grief of it in a well, so nobody would have to carry it. Two hundred years. Nobody ever carried it.');
   await say('Ash: Are you going to hit me? Everyone who came down here before brought something to hit me with.');
-  const c = await ask('The grief of Ash, the burned capital. (You can\'t win this by hitting it. It will show you its city; answer what each memory needs. Its grief will spread into your Chorus.)', ['Sit with it', 'Not yet']); if (c !== 0) return;
+  const c = await ask('The grief of Ash, the burned capital. (This is the last chapter. When it ends, the story ends. You can\'t win this by hitting it. It will show you its city; answer what each memory needs. Its grief will spread into your Chorus.)', ['Sit with it', 'Not yet']); if (c !== 0) return;
   const foe = adopt(newManif('ASH_X', 80)); foe.moves = (LEARN.ASH || LEARN.SADNESS).slice();
   const r = await battle(foe, { feelOnly:true });
   if (r === 'blackout') { await say('(You wake on the stair. The others are holding you up. Ash is still waiting. It isn\'t in a hurry. It never was.)'); healAll(); return; }
