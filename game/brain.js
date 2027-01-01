@@ -8950,10 +8950,10 @@ const evFl = t => evS(t).fl | 0;
 // Up or down a stair: a soft fade, and you're on the next floor, beside the stair you came by.
 async function evFloor(t, f, x, y, dir = 'up', line) {
   const s = evS(t), d = sceneOf(t); if (!d) return;
-  if (line) await say(line);
+  const said = line ? brPass(line) : null; if (line && line.length > 110) await said;
   setRun(false); await fadeTo(1, 650); s.fl = f; S.x = x; S.y = y; S.dir = dir; ENTC.t = 0;
   EV_STAGE.halt = {}; EV_STAGE.pat = {}; EV_STAGE.seen = {}; EV_STAGE.near = {}; EV_STAGE.who = null; EV_STAGE.look = null;
-  buildWorld(d.id); placePlayer(true); await wait(200); await fadeTo(0, 650);
+  buildWorld(d.id); placePlayer(true); await wait(200); if (t === 'HOPE' && !f && s.pend) brStationView(); await fadeTo(0, 650); await said;
   if (d.arrive) await d.arrive(s, f);
 }
 // A stair you walk into (like a door): up through a doorway in the wall, or down through a hatch in the floor.
@@ -9093,7 +9093,7 @@ async function evJoyCollector() { const s = evS('JOY'); if (s.sc >= 1) return;
   await say('Choir collector: Hm? Wrong well, friend. Go back up the ladder and forget you saw this. No? All right.');
   if (!await evFight('Choir collector', [[spAt('JOY', 0, 1), evLv('JOY', -3)], [spAt('JOY', 1, 0), evLv('JOY', -2)]])) return;
   await say('(The collector bolts for the ladder.)'); await evExit('JOY', ['collector'], 2, 10, 1200); s.sc = 1; evRedraw(); await evWalk('JOY', [['gilt', 6, 2, 'down']], 700);
-  await say('Cantor Gilt: (From the far end of the cavern, without turning round.) Leave him. Come here. I want you to see this before you ruin it.'); }
+  await say('Cantor Gilt: (From the far end of the cavern, without turning round.) Come here. I want you to see this before you ruin it.'); }
 async function evJoyGilt() { const s = evS('JOY'); if (s.sc >= 3) return; if (s.sc < 1) return say('(At the far end, a tall figure in grey is corking jars, one after another, and doesn\'t look round.)');
   if (s.sc < 2) { await say('Cantor Gilt: (Corking a jar with great care.) Do you know what a child\'s laugh fetches in the capital? Nothing is purer. They\'ll make more. Children always do.');
     if (!await evFight('Cantor Gilt', [[spAt('JOY', 1, 1), evLv('JOY', -1)], [spAt('JOY', 2, 0), evLv('JOY')]])) return; s.sc = 2; }
@@ -9136,7 +9136,7 @@ defScene('HOPE', { name:'Trothaven Station', start:[7, 15], V:sceneV({ inside:tr
     s.abelDown && { key:'abel', look:pLook('#3a6a5a', '#8a8a8a', SKINS[3], ['cap', 'beard']), x:6, y:5, dir:'down', name:'Abel Hollis', hold:true, talk:() => say('Abel Hollis: (Holding his ribs, humming.) Tell Orla I\'m all right. Tell her I\'ll be home for supper.') },
     s.loweDownstairs && { key:'lowe', look:{ ...CHOIR(0), gear:['veil', 'longcoat', 'tall', 'book'] }, x:8, y:5, dir:'down', name:'Cantor Lowe', talk:() => say('Cantor Lowe: (Not looking up from the board.) Run along.') },
     // the signal box, up the stair
-    { ...evStair('down', 2, 4, false, () => evFloor('HOPE', 0, 7, 5, 'down', '(You go back down the stair.)')), fl:1 },
+    { ...evStair('down', 2, 4, false, () => evFloor('HOPE', 0, ...(evS('HOPE').pend ? [6, 14, 'up'] : [7, 5, 'down']), '(You go back down the stair.)')), fl:1 },
     { key:'levers', model:EV_PROP.levers, x:5, y:1, fl:1, talk:() => say('(The signal levers. One of them is painted red.)') },
     !s.abelDown && { key:'abel', look:pLook('#3a6a5a', '#8a8a8a', SKINS[3], ['cap', 'beard']), x:6, y:2, dir:'down', name:'Abel Hollis', fl:1, talk:() => say(s.sc >= 3 || s.loweDown ? 'Abel Hollis: (Holding his ribs, humming.) Tell Orla I\'m all right. Tell her I\'ll be home for supper.' : 'Abel Hollis: (Humming, very quietly, eyes on you.)') },
     s.loweDown ? { key:'lowe', model:sleeperModel({ ...CHOIR(0), gear:['veil', 'longcoat'] }), x:9, y:1, fl:1, talk:() => say('(Cantor Lowe, lying in the broken glass below the window. He doesn\'t get up.)') }
@@ -9179,7 +9179,7 @@ async function evHopeLowe() { const s = evS('HOPE'); if (s.sc >= 3 || s.loweDown
     s.loweDownstairs = 1; delete (s.pos || {}).lowe; s.pend = 'dark'; evRedraw(); }
 }
 // Back down in the ticket hall: what happens below once the signal box is settled.
-async function evHopeBelow() { const s = evS('HOPE'), p = s.pend; s.pend = null;
+async function evHopeBelow() { const s = evS('HOPE'), p = s.pend; s.pend = null; brStationView();
   if (p === 'light') {
     await say('(Below, the passengers are getting up off the benches.)'); await evFileOut();
     s.sc = 3; evRedraw();
@@ -9189,7 +9189,7 @@ async function evHopeBelow() { const s = evS('HOPE'), p = s.pend; s.pend = null;
     s.st = 9; await evReward(300, [['hearth', 1], ['tonic', 2]]);
   } else {
     await say('(The passengers file out.)'); await evFileOut(); s.sc = 3; s.st = 9; evRedraw();
-    await evWalk('HOPE', [['lowe', 11, 5, 'up']], 1600); await evChalk('HOPE', 'chalk', 'board2', '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME', 1400);
+    await evWalk('HOPE', [['lowe', 3, 9, 'up']], 2600); await evChalk('HOPE', 'board', 'board1', '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME', 1400);
     await say('(Behind you, the chalk squeaks: "5:15 — ON TIME." Tomorrow, new people will come and wait.)'); if (s.paidDeal) await evDark('HOPE', 500);
   } }
 
@@ -9709,12 +9709,11 @@ async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1 || s.sc >= 3) 
     if (!await evFight('Cantor Sear', [[spAt('ANGER', 1, 2), evLv('ANGER', -1)], [spAt('ANGER', 2, 0), evLv('ANGER')], [spAt('DISGUST', 2, 0), evLv('ANGER')]])) return;
     await evExit('ANGER', ['sear'], 7, 4, 900); s.sc = 3; evRedraw();
     await evGoTo('cistern', [1, 0]); await evWork(450, 'hands'); s.kicked = 1; evRedrawOne('cistern'); evMist(2, 2, '#c85a3a', 12, 1.8, 2200);
-    await say('(You kick the jars into the dark and run for the yard.)'); await evAngClimbOut(12, 5);
+    await say('(You kick the jars into the dark and run for the yard.)'); await evAngClimbOut(11, 2); await brCut(() => brShot(12, .9, 2.3, 11.5, 9, .12, .48, 1));
     await say('(You stand in the middle, between the muskets and the strikers, and tell them, very loudly, what\'s in their water.)');
-    if (BR.view === 2) await brCut(() => brShot(12, 1.3, 2.2, 10, 8.5, 0, .36, 1));
     await say('(Captain Haldane looks at his own raised hand for a long time. Then he lowers it.)');
     s.lowered = 1; for (let i = 0; i < 5; i++) { evRedrawOne('sol' + i); await wait(550); }
-    await say('(One by one, the muskets come down.)'); if (BR.view === 2) await brCut(() => brOver());
+    await say('(One by one, the muskets come down.)'); await brCut(() => brOver());
     s.st = 9; await evReward(800, [['iron', 3], ['quill', 2], ['hearth', 1]]);
   } }
 
@@ -11174,13 +11173,13 @@ async function climbLighthouse() {
 // Up the spiral stair and out onto the gallery: you're actually standing up there in Saltmere, by the lamp, and the view
 // swings slowly round the whole city and the sea while things happen. Then back down to the base.
 async function climbToWatch() {
-  await say('Sixty steps, around and around, the iron ringing under your feet.');
-  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' });
+  const said = brPass('Sixty steps, around and around, the iron ringing under your feet.');
+  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await said;
 }
 async function lhWatchStair() {
   const c = await ask('The spiral stair goes on up to the lamp, and back down to the door.', ['Climb up to the lamp', 'Go back down', 'Stay here']);
   if (c === 0) return climbToGallery();
-  if (c === 1) { await say('Sixty steps back down, round and round.'); return changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); }
+  if (c === 1) { const said = brPass('Sixty steps back down, round and round.'); await changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); return said; }
 }
 // 18 Dec (Blaine): from the lighthouse top you can see the land around Saltmere. The Coast Road, Moonmoss, Whitecrown and Quillsby are
 // built from their own maps (ground, trees, houses, set pieces, as they look when you're there), laid where they sit: the Coast Road runs on
@@ -11810,7 +11809,7 @@ const CLOVER_FURN = [...[1, 2, 3, 4, 8, 9, 10, 11].map(x => ['bookcase', x, 1]),
   IN(0).npcs = [npc('earl_h', 8, 5, 'down', 'Earl', lk('#4a5a3a', '#8a7a5a', SK[2], '#8a8078', ['cap', 'beard', 'apron']), talkHoldSupply),
     npc('backdoor', 11, 2, 'up', 'Back room', null, async () => {
       if (!S.flags.deepOk) { await say('A stairwell in the stockroom floor, railed off in yellow. A stencilled sign on the rail: STAFF ONLY. The steps go down further than the lamp reaches.'); return sayAs('Earl', sideLine({ light:'That\'s just the cellar. (He doesn\'t look at it. He very carefully doesn\'t look at it.) Talk to Elder Vosk in the Meeting Hall if you want to know more. I didn\'t say that.', even:'Staff only.', shadow:'Touch that rail and you\'ll be eating through a straw.' })); }
-      await say('You unhook the chain across the rail and start down. The stairs turn, and turn, and keep turning. Three hundred steps, and the air gets cool and still and smells of earth.'); await changeMap({ map:'holdfast_deep', x:20, y:3, dir:'down' }); }, { invisible:true })];
+      await brPass('You unhook the chain across the rail and start down. The stairs turn, and turn, and keep turning. Three hundred steps, and the air gets cool and still and smells of earth.'); await changeMap({ map:'holdfast_deep', x:20, y:3, dir:'down' }); }, { invisible:true })];
   IN(1).npcs = [npc('fen_h', 4, 4, 'up', 'Radley', lk('#3a4a5a', '#8a8a6a', SK[0], '#e2c070', ['glasses']), () => sayAs('Radley', sideLine({ light:'I listen to the static for voices. Last week I heard one. Saltmere. A whole city on the coast, with a lighthouse. People are just... living there. In the open.', even:'Shh. I\'m listening.', shadow:'You\'re on the radio, you know. People talk about you. Up and down the Welkin, people talk.' })))];
   IN(2).npcs = [npc('vosk_h', 6, 2, 'down', 'Elder Vosk', lk('#5a3a2a', '#c8b898', SK[4], '#d8d0c0', ['longcoat', 'beard', 'staff']), talkVosk)];
   IN(2).note = { x:9, y:1, text:'(A board on the wall with thirty-one names burned into it, under the words GONE GREY · THE WINTER OF THE CASKS. Beneath them, a thirty-second name was burned in and then scraped out with a knife, until only the S is left.)' };
@@ -11907,8 +11906,8 @@ async function talkVosk() {
   IN(5).npcs = [npc('pump_d', 4, 3, 'down', 'Engineer Corla', lk('#6a5a3a', '#4a5a6a', SK[2], '#7a3e1e', ['helmet', 'satchel']), () => sayAs('Engineer Corla', sideLine({ light:'Air in, water up, warm through. Three pumps and a lot of praying. If you hear them stop, come and get me, whatever time it is.', even:'Don\'t touch the valves.', shadow:'Get out of my pump room.' })))];
   IN(2).npcs = [npc('qm_d', 5, 3, 'down', 'Quartermaster Ivo', lk('#4a5a3a', '#8a7a5a', SK[4], '#3a2414', ['cap', 'glasses']), async () => { await sayAs('Quartermaster Ivo', 'Everything\'s logged. You buy it, I log it. You steal it, I log you.'); return openShop('quarter'); })];
   REGION_NPCS.holdfast_deep = () => [
-    npc('stairs_d', 19, 1, 'up', 'Stairs', null, async () => { await say('Three hundred and four steps back up to Holdfast Supply.'); return changeMap({ map:'holdfast_in0', x:10, y:2, dir:'left' }); }, { invisible:true }),
-    npc('stairs_d2', 20, 1, 'up', 'Stairs', null, async () => { await say('Three hundred and four steps back up to Holdfast Supply.'); return changeMap({ map:'holdfast_in0', x:10, y:2, dir:'left' }); }, { invisible:true }),
+    npc('stairs_d', 19, 1, 'up', 'Stairs', null, async () => { const said = brPass('Three hundred and four steps back up to Holdfast Supply.'); await changeMap({ map:'holdfast_in0', x:10, y:2, dir:'left' }); await said; }, { invisible:true }),
+    npc('stairs_d2', 20, 1, 'up', 'Stairs', null, async () => { const said = brPass('Three hundred and four steps back up to Holdfast Supply.'); await changeMap({ map:'holdfast_in0', x:10, y:2, dir:'left' }); await said; }, { invisible:true }),
     npc('sign_d', 22, 3, 'up', 'Sign', null, () => say('HOLDFAST DEEP. POPULATION 80 (COUNTED TWICE). CHEESE VAULT ↖  MESS HALL ↗  SCHOOLROOM · INFIRMARY · PUMP ROOM ↓  QUIET AFTER LAMPS-DOWN.'), { invisible:true }),
     npc('d5', 14, 21, 'up', 'Mother of three', lk('#8a5a3a', '#f3e7c9', SK[4], '#141014', ['scarf']), () => sayAs('Mother of three', 'Up top they think we\'re hiding. We\'re not hiding. We\'re living. It\'s just quieter down here, that\'s all.')),
     npc('d6', 33, 11, 'down', 'Lamp-lit couple', lk('#5a4a6a', '#e8dcc0', SK[1], '#3a2414', ['glasses']), () => sayAs('Lamp-lit couple', 'We got married in the Mess Hall. Forty-two grow-lamps for candles. Best wedding Holdfast ever had, and the only one, but still.')),
@@ -14306,7 +14305,7 @@ function evilEnts(map, base) {
   if (map === 'vellum' && HCH().hesk) {
     if (!CH_DOOR[0]) { const [x, y] = S.flags.chancelAt || (S.flags.chancelAt = spotNear(map, M.w - 6, Math.floor(M.h / 2) + 4, all())); CH_DOOR[0] = x; CH_DOOR[1] = y; }
     out.push({ id:'chancel_door', x:CH_DOOR[0], y:CH_DOOR[1], dir:'down', name:'Steps down', model:() => SET.stairdown({}), folk:false, walkIn:true,
-      talk:async () => { await say('Old stone steps going down under Vellum, lit grey from below.'); return changeMap({ map:'vellum_inchancel', x:5, y:7, dir:'up' }); } }); }
+      talk:async () => { const said = brPass('Old stone steps going down under Vellum, lit grey from below.'); await changeMap({ map:'vellum_inchancel', x:5, y:7, dir:'up' }); return said; } }); }
   return out;
 }
 { const _hesk = talkHesk; talkHesk = async function () { return S.flags.doom ? recruitHesk() : _hesk(); }; }
@@ -18862,7 +18861,7 @@ const FACE_FIX = [
   // ---- the ten events (h28, h29)
   ['They never did laugh again, you know', 'sad'], ['You found it! Go to the edge of the pond', 'happy'], ['Mom sleeps most of the day now', 'sad'], ['We buried Grandad by the pond', 'sad'],
   ['She is still holding the shoe. She doesn\'t look up', 'sad'], ['Across the square, the gallows', 'sad'], ['They say we\'re unclean', 'sad'], ['Gorse came and apologised', 'happy'],
-  ['Wrong well, friend', 'happy'], ['Go back up the ladder and forget you saw this', 'angry'], ['Leave him. Come here. I want you to see this', 'neutral'],
+  ['Wrong well, friend', 'happy'], ['Go back up the ladder and forget you saw this', 'angry'], ['Come here. I want you to see this', 'neutral'],
   ['The 4:40 is on time', 'happy'], ['Any minute now', 'happy'], ['My daughter\'s meeting me', 'happy'], ['Don\'t look at him. (Nodding', 'fear'], ['Is it still Tuesday? It doesn\'t matter', 'happy'], ['It\'s for my son. It\'ll keep', 'happy'],
   ['Tell Orla I\'m all right', 'happy'], ['Humming, very quietly, eyes on you', 'happy'], ['Then sit down and wait like everyone else', 'bored'], ['People need something to look forward to', 'neutral'], ['Here\'s my offer. Walk away', 'happy'],
   ['How long was I...?', 'surprised'], ['I dreamed I was underwater', 'sad'], ['Pretending very hard not to be there', 'fear'],
@@ -24514,6 +24513,28 @@ function brHandsOff() {
   if (pic) { pic.addEventListener('pointerdown', e => { t = !t && e.isPrimary && words() ? { x:e.clientX, y:e.clientY, id:e.pointerId } : null; });
     pic.addEventListener('pointercancel', () => { t = null; });
     pic.addEventListener('pointerup', e => { const q = t; t = null; if (q && q.id === e.pointerId && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 10 && words()) press('a'); }); } }
+// Stairs take you up or down as soon as you walk onto them, or against them where they are closed in; nobody presses anything (Blaine: "We just go. This goes for all stairs").
+// You have to be heading for the stair and mean it: walking past beside it does nothing. After every arrival, and after a stair that wouldn't let you, the stick
+// has to be let go once (or you have to get well away) before the same stairs take you again, so you are never sent straight back.
+const BR_STAIR = /^(the deep stair|stairs( up| down)?|spiral stair|steps down|back room)$/i, brIsStair = e => !!(e && e.talk && (e.walkIn || BR_STAIR.test(e.name || '')));
+// What the story says on a stair never waits for a press: the first time it is shown while you go and then closes by itself (a tap closes it sooner); after that you just go. Only a long line, met once, is read before you climb.
+function brPass(line) {
+  const seen = S.flags.brStairs || (S.flags.brStairs = {}), k = line.slice(0, 48); if (seen[k]) return Promise.resolve(); seen[k] = 1; let over = false;
+  const p = say(line).then(() => { over = true; }), T = performance.now() + 1700 + line.length * 42; if (line.length > 110) return p;
+  (async () => { while (!over) { await wait(300); if (!over && performance.now() > T) press('a'); } })(); return p;
+}
+const brSt = { key:'', off:true, x:0, y:0, px:0, pz:0, still:0 };
+function brStairs(px, pz, yaw) {
+  const key = S.map + ':' + BR.map, v = moveVector(); if (key !== brSt.key) { brSt.key = key; brSt.off = true; brSt.still = 0; brSt.x = px; brSt.y = pz; }
+  const now = performance.now(), on = Math.hypot(px - brSt.px, pz - brSt.pz) > .012; if (on || !v) brSt.still = now; brSt.px = px; brSt.pz = pz;
+  if (!v) brSt.off = brSt.ref = false; else if (brSt.off && Math.hypot(px - brSt.x, pz - brSt.y) > 2.2) brSt.off = false;
+  if (!v || brSt.off || !brFree()) return;
+  for (const e of ents(S.map)) { if (!brIsStair(e)) continue; const dx = e.x - px, dz = e.y - pz, d = Math.hypot(dx, dz), big = e.id === 'deepstair' ? .55 : 0; if (d > 1.02 + big) continue;
+    const to = d > .05 ? (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d : 1; if (to < .6) continue;
+    if (!(d < .62 || to > .8 && now - brSt.still > 130)) continue;
+    brSt.off = true; brSt.x = px; brSt.y = pz; BR.pushT = now + 500; S.dir = brDir(yaw); const m = BR.map, f = BR.ox, g = BR.oz;
+    runScript(async () => { await e.talk(); if (BR.map === m) brSt.ref = !!moveVector(); if (BR.map === m && (f || g)) await tween(300, k => { BR.ox = f * (1 - k); BR.oz = g * (1 - k); }); }); return; }
+}
 // One call a frame. Where the player stands (tiles), which way they face, the stick, and whether they push against something.
 function brTick(px, pz, yaw, push, readyMap, look, seen) {
   brMoTick();
@@ -24532,8 +24553,9 @@ function brTick(px, pz, yaw, push, readyMap, look, seen) {
       for (let k = 0; k < (Math.min(Math.abs(a), Math.abs(b)) > .35 ? 2 : 1) && brFree(); k++) { const [dx, dy] = DIRS[ds[k]], M = MAPS[S.map]; let nx = S.x + dx, ny = S.y + dy; const oob = nx < 0 || ny < 0 || nx >= M.w || ny >= M.h;
         if (!oob && tileAt(nx, ny) !== 'D' && SOLID.has(tileAt(nx, ny))) for (const q of [-1, 1]) { const x2 = S.x + (dx ? 0 : q), y2 = S.y + (dx ? q : 0); if (tileAt(x2 + dx, y2 + dy) === 'D' && walkable(x2, y2) && Math.abs((dx ? pz - y2 : px - x2)) < .8) { S.x = x2; S.y = y2; nx = x2 + dx; ny = y2 + dy; break; } }   // a little to one side of the door is close enough
         const e = oob ? null : entAt(nx, ny);
-        if (oob || tileAt(nx, ny) === 'D' || (e && e.walkIn) || wildAt(nx, ny)) { BR.pushT = performance.now() + 500; const x0 = S.x, y0 = S.y; tryMove(ds[k]); if (mv.active) { mv.active = false; S.x = x0; S.y = y0; } break; } } }
+        if (oob || tileAt(nx, ny) === 'D' || wildAt(nx, ny)) { BR.pushT = performance.now() + 500; const x0 = S.x, y0 = S.y; tryMove(ds[k]); if (mv.active) { mv.active = false; S.x = x0; S.y = y0; } break; } } }
   }
+  if (free && BR.own && brFree()) brStairs(px, pz, yaw);
   BR.own = free;
   if (++BR.step % 6 === 0 || BR.sig === '') brScan();
   const fight = scene === 'battle' && B, o = brOut, cam = fight ? bcam : camera, p = W.player; const useCam = LH_VIEW ? 2 : scene === 'tour' ? 1 : 0;
@@ -24543,8 +24565,8 @@ function brTick(px, pz, yaw, push, readyMap, look, seen) {
   cam.getWorldDirection(brF); o[9] = useCam; o[10] = cam.position.x; o[11] = cam.position.y; o[12] = cam.position.z; o[13] = brF.x; o[14] = brF.y; o[15] = brF.z; o[16] = cam.fov;
   o[17] = RUN ? 1 : 0; o[18] = PADDLING ? 1 : 0; o[19] = brUI() || busy ? 1 : 0; o[20] = RIDE.on ? 1 : 0; o[21] = clockHour(); o[22] = BR.ev.length;
   { const c = worldLights.sun.color, i = worldLights.sun.intensity; o[23] = c.r; o[24] = c.g; o[25] = c.b; o[26] = i; const s = worldScene.background; o[27] = s.r; o[28] = s.g; o[29] = s.b; }
-  o[30] = +($('#fade').style.opacity || 0); o[31] = UI.dlg ? 1 : 0; const a = o[3] && BR.step % 10 === 0 ? brAim() : BR.aim; BR.aim = o[3] ? a : null; o[32] = LH_VIEW ? (BR.deck ? 1 + (BR.knock || 0) : 0) : BR.aim ? 1 : 0;
-  { const v = o[3] || LH_VIEW && BR.deck && !brUI() ? moveVector() : null; o[33] = v ? v[0] : 0; o[34] = v ? v[1] : 0; const z = $('#zoomB .on'); o[35] = z ? (z.dataset.k === 'zin' ? -1 : 1) : 0; o[37] = BR.zoom; o[36] = BR.turn; }
+  o[30] = +($('#fade').style.opacity || 0); o[31] = UI.dlg ? 1 : 0; const a = o[3] && BR.step % 10 === 0 ? brAim() : BR.aim; BR.aim = o[3] ? a : null; o[32] = LH_VIEW ? (BR.deck ? 1 + (BR.knock || 0) : 0) : BR.aim && !brIsStair(BR.aim.e) ? 1 : 0;
+  { const v = o[3] || LH_VIEW && BR.deck && !brUI() ? brSt.ref ? null : moveVector() : null; o[33] = v ? v[0] : 0; o[34] = v ? v[1] : 0; const z = $('#zoomB .on'); o[35] = z ? (z.dataset.k === 'zin' ? -1 : 1) : 0; o[37] = BR.zoom; o[36] = BR.turn; }
   if (BR.step % 12 === 0 || BR.hourMap !== BR.map) { BR.hourMap = BR.map; if (S && MAPS[S.map]) brHour(o); } o[62] = auraPulse; o[63] = BR.ask * 8 + (RM.on ? 4 : 0) + BR.want;
   const N = Math.min(BR.nodes.length, BR_N); o[39] = N; const root = fight ? battleScene : worldScene;
   for (let i = 0; i < N; i++) { const g = BR.nodes[i], k = BR_H + i * 11, v = brHas(g, root), u = g.userData; o[k] = u.brI; o[k + 1] = v === 2 ? 1 + (u.sit ? 2 : 0) + (u.kneel ? 4 : 0) + brMood(g) : 0; if (!v) continue;
@@ -25006,6 +25028,15 @@ function brDoorstep() {
   brPut('m_doorstep', 11, 0, 1.54); const g = brFolk(WYNN, 11, 1.66, .12); brM.acts.get(g).h = .2;
   brPoseNow(g, { a:[[-.50, .05, -.75], [-.50, -.05, -.75]], l:[[-1.55, 1.45], [-1.55, 1.45]], bow:.26, y:-.22 }); brPut('m_scarf', 11.02, .38, 1.88, .12); brShot(11, .55, 1.75, 4.6, 3.5, .30, .30, 1);
 }
+// Back down from the signal box (Blaine, 1 Jan: "You should be standing by the front door so you can see everything happening"): you stand beside the door, and one quiet view
+// from behind you holds the big board, the benches and the people going out, until it is all over.
+function brStationView() { brShot(4.6, .9, brLand() ? 11.8 : 11.0, 11.6, 10.5, .42, .29, 1); }
+// Somebody far off speaks and stays where they are: you and they in one quiet view from behind you, low enough to look under beams and awnings, a little to one side so that you don't stand in front of them.
+function brAcross(id, side = .24, tilt = .13) { const g = W.npcs['evs_' + id]; if (!g) return; const p = brPlayer(), e = g.position, D = Math.hypot(p.x - e.x, p.z - e.z), k = .52; if (D < 2.4) return;
+  brShot(e.x + (p.x - e.x) * k, .78, e.z + (p.z - e.z) * k, D * .78 + 4.6, D * .78 + 3.4, brYaw(e.x, e.z, p.x, p.z) + side, tilt); }
+brWhen.push({ t:'Mistress Vell: (From the back of', run:async () => { brAcross('vell', .2, .98); } });
+brWhen.push({ t:'Cantor Gilt: (From the far end', run:async () => { brAcross('gilt'); } });
+brWhen.push({ t:'(Torches at the end of the lane', run:async () => { brShot(6.9, .8, 7.4, 14, 11.5, .18, .46); } });      // you by the crate, and all of them coming down the lane
 // ---------------------------------------------------------------- the animals ------------------------------------------------------
 // Godot has its own, detailed ones (scripts/critter.gd; Critter.WHO says which is which): only their place and their name come over from here.
 // What is said when you look at one, and where it stands, are the original's.
