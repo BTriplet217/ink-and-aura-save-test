@@ -11098,15 +11098,9 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
     exit:(nx, ny) => nx >= 52 ? { map:'r_coast', x:1, y:9, dir:'right' } : null });
   // inside the Sharyn Lighthouse: the round whitewashed base of the tower, the keeper's logbook, oilskins on a hook, the spiral stair going up
   regionRoom('saltmere', 'lh', [4, 3], { name:'Sharyn Lighthouse', sub:'Ninety-two steps', w:9, h:9, music:'saltmere', floor:['#8a8478', '#7e786c'], wall:'#f0ece0', light:{ sky:'#1a1a20', hemi:'#fff4dc', sun:1.0 },
-    furn:[['spiral', 4, 3], ['desk', 1, 2], ['shelf', 7, 1], ['pallet', 7, 5], ['stove', 1, 5, { lit:true }]],
-    npcs:[npc('lh_stair', 4, 3, 'up', 'Spiral stair', null, () => climbToWatch(), { invisible:true })],
+    furn:[['spiral', 4, 3], ['desk', 1, 2], ['shelf', 7, 1], ['pallet', 7, 5], ['stove', 1, 5, { lit:true }], ['charttable', 7, 3]],
+    npcs:[npc('lh_stair', 4, 3, 'up', 'Spiral stair', null, () => climbToWatch(), { invisible:true }), npc('lh_chart', 7, 3, 'down', 'Chart of the coast', null, () => say('(A chart of the coast, held flat with four smooth stones. Every rock between here and the point is marked in red, and beside each one, in the keeper\'s small hand, a date and a ship\'s name.)'), { invisible:true })],
     note:{ x:1, y:2, text:'(The keeper\'s log, open on the desk. Forty years of the same three lines in the same hand.) "Lamp lit at dusk. Sea calm. No ships." And then, on the last page, in letters twice the size: "SHIPS."' } });
-  // 15 Dec (Blaine): "go upstairs twice" in the lighthouse. Halfway up, the keeper's watch room; the stair goes on up to the lamp
-  regionRoom('saltmere', 'lhw', [4, 3], { name:'Sharyn Lighthouse', sub:'The watch room', w:9, h:9, music:'saltmere', floor:['#8a8478', '#7e786c'], wall:'#f0ece0', light:{ sky:'#1a1a20', hemi:'#fff4dc', sun:1.0 },
-    furn:[['spiral', 4, 3], ['table', 6, 6], ['chair', 7, 6, { r:-Math.PI / 2 }], ['shelf', 1, 1], ['trunk', 7, 1], ['bed', 1, 5]],
-    npcs:[npc('lhw_stair', 4, 3, 'up', 'Spiral stair', null, () => lhWatchStair(), { invisible:true })],
-    note:{ x:6, y:6, dy:.65, text:'(A chart of the coast, held flat with four smooth stones. Every rock between here and the point is marked in red, and beside each one, in the keeper\'s small hand, a date and a ship\'s name.)' } });
-  { const M = MAPS.saltmere_inlhw; M.tiles[M.h - 1][4] = '#'; M.exit = () => null; }   // no door up here: the stair is the only way in or out
   const IN = i => MAPS['saltmere_in' + i].room;
   IN(0).npcs = [npc('keeper_lh', 5, 5, 'down', 'Keeper Ardis', lk('#2a3448', '#f3e7c9', SK[2], '#d8d0c0', ['beard', 'cap', 'longcoat']), talkLightKeeper)];
   IN(1).npcs = [npc('curio', 7, 5, 'down', 'Coralie', lk('#4f8a8a', '#f4cf5e', SK[3], '#141014', ['earrings', 'scarf']), async () => {
@@ -11172,16 +11166,7 @@ async function climbLighthouse() {
 }
 // Up the spiral stair and out onto the gallery: you're actually standing up there in Saltmere, by the lamp, and the view
 // swings slowly round the whole city and the sea while things happen. Then back down to the base.
-async function climbToWatch() {
-  const said = brPass('Sixty steps, around and around, the iron ringing under your feet.');
-  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await said; await brWatchHint();
-}
-const brWatchHint = () => brPass('(The stair goes on up to the lamp. To go back down to the door, walk onto it from behind.)');
-async function lhWatchStair() {
-  const c = brSt.pz < 2.8 ? 1 : 0;
-  if (c === 0) return climbToGallery();
-  if (c === 1) { const said = brPass('Sixty steps back down, round and round.'); await changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); return said; }
-}
+const climbToWatch = () => climbToGallery();   // Blaine, 2 Jan: no room halfway any more, the stair goes straight up to the lamp
 // 18 Dec (Blaine): from the lighthouse top you can see the land around Saltmere. The Coast Road, Moonmoss, Whitecrown and Quillsby are
 // built from their own maps (ground, trees, houses, set pieces, as they look when you're there), laid where they sit: the Coast Road runs on
 // from Saltmere's east gate and Moonmoss from its far end, Whitecrown up on its snowy shelf to the southeast and Quillsby to the northeast
@@ -11649,7 +11634,7 @@ function lhNightOff() { const N = LH_NIGHT; LH_NIGHT = null; if (!N) return; if 
 { const _tdN = tickDay; tickDay = function (dt) { _tdN(dt); try { lhNightTick(); } catch (e) {} }; }
 async function climbToGallery() {
   const farP = lhFarGet().catch(e => { console.error('lighthouse far view', e); return null; });   // 19 Dec: the view starts building while you read, a little at a time
-  const said = brPass('Thirty-two more steps, tighter and tighter, up toward the lamp.');
+  const said = brPass('Ninety-two steps, around and around, tighter and tighter, the iron ringing under your feet.');
   await fadeTo(1, 500); await said;
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
   LH_VIEW = { x:cx, z:cz, r:R, y:top, yaw:.95, pitch:-.3, cy:.95, cp:-.3, eye:top * 4.1 + .8, fog:7, fogN:30, fogF:214 };   /* 22 Dec (Blaine, distance fog): the far towns soften and the land fades into the sky toward the horizon; the town below stays clear (was 220 to 2500) */   /* 18 Dec (Blaine): "look farther away, but span longer": higher again, a wider view, a soft haze out to the horizon */   /* 18 Dec: start looking over the town and down the Coast Road */   /* 18 Dec (Blaine): it's a very tall lighthouse, so you look down from much higher */ CAM_TILT = [9.5, 2.6];   // 18 Dec: set before the world is built, so the screen never shows you at the tower door
@@ -11671,7 +11656,7 @@ async function climbToGallery() {
     await fadeTo(1, 500);
     lhNightOff(); LH_VIEW = null; hid.forEach(m => m.visible = true); lhFarOff(farG); worldScene.fog.color.copy(fogC0); camera.near = .3; camera.far = 140; resize();
     if (keeper) world.remove(keeper); P.scale.setScalar(sc0); RIDE_Y = null; mv.yaw = null; camFree = null; CAM_TILT = null; camQ = q0; camZoom = z0;
-    await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500); await brWatchHint();
+    const back = brPass('Ninety-two steps back down, round and round.'); await changeMap({ map:'saltmere_inlh', x:4, y:5, dir:'down' }); await fadeTo(0, 500); await back;
   }
 }
 async function galleryEvents(setKeeper) {
@@ -24491,6 +24476,20 @@ const brMood = g => { if (!g.userData.br || g.userData.br.k !== 'p') return 0; c
 { const f = ask; ask = function (t, o, ...r) { return LH_VIEW && o && o[0] === 'Climb back down' ? brDeck(t) : f(t, o, ...r); }; }
 async function brDeck(t) { await say(t); toast('Walk around and look as long as you like', 'The door takes you back down'); BR.knock = 0; await new Promise(res => { BR.deck = res; }); BR.deck = null; }
 { const f = saveGame; saveGame = function () { if (!LH_VIEW || !S) return f(); const y = S.y; S.y = 4; try { return f(); } finally { S.y = y; } }; }      // kept while you are up there: the journey opens at the lighthouse's door
+// The lighthouse's middle room is gone (Blaine, 2 Jan). A journey kept there, in this game or the original, opens in the room at the foot of the stair, just inside the door.
+const brNoWatch = s => { if (s && s.map === 'saltmere_inlhw') { s.map = 'saltmere_inlh'; s.x = 4; s.y = 7; s.dir = 'up'; } return s; };
+{ const f = loadGame, g = testReloadTake; loadGame = () => brNoWatch(f()); testReloadTake = () => brNoWatch(g()); }
+// and the keeper's log lies open on the desk, as its words say, not on the floor under it
+{ const f = buildWorld; buildWorld = function (id) { const r = f(id), n = id === 'saltmere_inlh' && W.npcs && W.npcs.note; if (n) { n.position.x -= .13; n.position.z += .06; n.position.y += .63; n.rotation.y = .12; } return r; }; }
+// The keeper's chart of the coast, held flat with four smooth stones: every rock marked in red, a line of small writing beside each.
+SET.charttable = p => { const g = SET.table(p), y = .655, flat = (w, d, c, x, z, r, h) => { const m = sBox(g, w, h || .004, d, c, x, y + (h || .004) / 2, z, { ink:0 }); m.rotation.y = r || 0; return m; };
+  flat(.8, .5, '#efe3c4', 0, 0, .05); const top = (w, d, c, x, z, r, k) => { const m = flat(w, d, c, x, z, r); m.position.y = y + .004 + (k || 1) * .003; return m; };
+  const shore = [[.1, -.235], [.06, -.2], [0, -.19], [-.03, -.15], [.01, -.12], [-.02, -.08], [-.08, -.06], [-.1, -.02], [-.04, 0], [.01, .02], [-.02, .05], [-.09, .05], [-.13, .09], [-.1, .13], [-.14, .17], [-.13, .235]];
+  const sh = new THREE.Shape([[-.37, -.235], ...shore, [-.37, .235]].map(([x, z]) => new THREE.Vector2(x, -z))), land = new THREE.ShapeGeometry(sh); land.rotateX(-Math.PI / 2); g.add(part(land, '#c9b07a', [0, y + .0062, 0], { ink:0 }));
+  for (let i = 1; i < shore.length; i++) { const [a, b] = shore[i - 1], [c, d] = shore[i]; top(Math.hypot(c - a, d - b) + .006, .007, '#4a3a2a', (a + c) / 2, (b + d) / 2, -Math.atan2(d - b, c - a), 2); }
+  for (const [x, z] of [[.06, -.07], [.1, .04], [.03, .1], [.2, -.14], [.22, -.02], [.25, .09], [.13, .16], [-.05, .18]]) { top(.022, .022, '#c0281e', x, z, .78, 3); top(.07, .007, '#5a4a3a', x + .06, z - .006, 0, 3); top(.05, .006, '#5a4a3a', x + .05, z + .01, 0, 3); }
+  for (const [x, z, k, c] of [[-.35, -.2, 1, '#8a8880'], [.35, -.19, .85, '#75787c'], [-.33, .2, .9, '#9a948a'], [.36, .2, 1.1, '#6a6c70']]) { const m = sBall(g, .045 * k, c, x, y + .022, z, null, { ink:0 }); m.scale.set(1.15, .6, .9); }
+  return g; };
 { const f = press; press = function (b) { if (LH_VIEW && BR.deck && !brUI()) { if (b === 'a') { BR.knock = (BR.knock || 0) + 1; return; } if (b === 'menu' || b === 'esc') { toast('The door takes you back down'); return; } } return f(b); }; }
 // The stick and buttons on the screen (Blaine: "The controls on the phone flicker" and "If dialog box is on screen, controls are not").
 // They are there while you can move. Any box with words or choices takes them away at once and lets go of whatever a thumb was holding, so nobody walks on
